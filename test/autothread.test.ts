@@ -60,7 +60,7 @@ describe('AutothreadCommand', () => {
 
 	it('declares the slash command with its subcommands', () => {
 		const [json] = [...command.applicationCommands].map(builder => builder.toJSON())
-		expect(json).toMatchObject({ name: 'autothread', default_member_permissions: String(PermissionFlagsBits.ManageChannels) })
+		expect(json).toMatchObject({ name: 'autothread', default_member_permissions: String(PermissionFlagsBits.ManageChannels), contexts: [Discord.InteractionContextType.Guild] })
 		expect((json as { options: { name: string }[] }).options.map(option => option.name)).toEqual(['add', 'remove', 'list', 'preview'])
 	})
 

@@ -2,6 +2,7 @@
   "token": "${DISCORD_TOKEN}",
   "stateFile": "data/state.json",
   "logLevel": "INFO",
+  "commandsScope": "global",
   "global": {
     "messageCommands": false
   },

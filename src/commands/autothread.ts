@@ -5,7 +5,7 @@ import { renderThreadName } from '../services/threadName.js'
 import { Watchlist } from '../services/watchlist.js'
 import type { ArchiveDuration, ChannelOptions } from '../types.js'
 
-const { ChannelType, MessageFlags, PermissionFlagsBits } = Discord
+const { ChannelType, InteractionContextType, MessageFlags, PermissionFlagsBits } = Discord
 
 const SUPPORTED_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement] as const
 const ARCHIVE_LABELS: Record<ArchiveDuration, string> = { 60: '1 hour', 1440: '1 day', 4320: '3 days', 10080: '1 week' }
@@ -25,7 +25,8 @@ export default class AutothreadCommand extends AbstractCommand {
 		this.guildOnly = true
 		this.permissions = new Discord.PermissionsBitField(PermissionFlagsBits.ManageChannels)
 
-		// discord-mel registers these slash commands in every guild when the bot is ready
+		// discord-mel registers this slash command globally (commandsScope in the config):
+		// it is available in every guild, including the ones joined later, but not in DMs
 		const channel = (option: Discord.SlashCommandChannelOption) =>
 			option.setName('channel').setDescription('Channel').setRequired(true)
 		this.applicationCommands.add(
@@ -33,6 +34,7 @@ export default class AutothreadCommand extends AbstractCommand {
 				.setName(this.name)
 				.setDescription(this.description)
 				.setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
+				.setContexts(InteractionContextType.Guild)
 				.addSubcommand(sub => sub.setName('add').setDescription('Watch a channel, or update its options')
 					.addChannelOption(option => channel(option).addChannelTypes(...SUPPORTED_CHANNEL_TYPES))
 					.addStringOption(option => option.setName('template').setMaxLength(100)
