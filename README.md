@@ -24,10 +24,15 @@ You need a Discord account and a test server where you can add bots. Then either
 
    The permissions are View Channel, Read Message History, Create Public Threads and Send Messages in Threads.
 
-3. **Start the bot** with the token:
+3. **Start the bot**: put the token in a `.env` file, read by Docker Compose and by `pnpm start`:
 
    ```sh
    echo 'DISCORD_TOKEN=your-token' > .env
+   ```
+
+   Then start it with Docker:
+
+   ```sh
    docker compose -f compose.yaml up -d --build
    ```
 
@@ -36,7 +41,7 @@ You need a Discord account and a test server where you can add bots. Then either
    ```sh
    pnpm install
    pnpm run build
-   DISCORD_TOKEN=your-token pnpm start
+   pnpm start
    ```
 
 4. **Watch a channel**: in your server, run `/autothread add channel:#some-channel`, then post a message there.
