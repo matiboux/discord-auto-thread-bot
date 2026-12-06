@@ -11,6 +11,8 @@ const SUPPORTED_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnounc
 const ARCHIVE_LABELS: Record<ArchiveDuration, string> = { 60: '1 hour', 1440: '1 day', 4320: '3 days', 10080: '1 week' }
 const RESET = '-'
 
+type CachedChatInput = Discord.ChatInputCommandInteraction<'cached'>
+
 /** /autothread add | remove | list | preview */
 export default class AutothreadCommand extends AbstractCommand {
 	public static override readonly enabled = true
@@ -45,19 +47,21 @@ export default class AutothreadCommand extends AbstractCommand {
 					.addChannelOption(channel)
 					.addStringOption(option => option.setName('text').setDescription('Message text').setRequired(true))),
 		)
+
+		// discord-mel routes each subcommand to its handler. The command is guildOnly,
+		// so interactions from outside a guild never reach them.
+		this.addSubcommandHandler<CachedChatInput>('add', interaction => this.reply(interaction, this.add(interaction)))
+		this.addSubcommandHandler<CachedChatInput>('remove', interaction => this.reply(interaction, this.remove(interaction)))
+		this.addSubcommandHandler<CachedChatInput>('list', interaction => this.reply(interaction, this.list(interaction)))
+		this.addSubcommandHandler<CachedChatInput>('preview', interaction => this.reply(interaction, this.preview(interaction)))
 	}
 
-	public override async onCommandInteraction(interaction: Discord.CommandInteraction): Promise<void> {
-		if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return
-
-		const subcommands = { add: this.add, remove: this.remove, list: this.list, preview: this.preview }
-		const subcommand = interaction.options.getSubcommand() as keyof typeof subcommands
-		const content = await subcommands[subcommand].call(this, interaction)
-
-		await interaction.reply({ content: truncate(content), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } })
+	/** Replies privately with the text returned by a subcommand */
+	private async reply(interaction: CachedChatInput, content: Promise<string>): Promise<void> {
+		await interaction.reply({ content: truncate(await content), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } })
 	}
 
-	private async add(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
+	private async add(interaction: CachedChatInput): Promise<string> {
 		const channel = interaction.options.getChannel('channel', true)
 		if (!SUPPORTED_CHANNEL_TYPES.some(type => type === channel.type)) {
 			return `${channel} is not supported: only text and announcement channels can be watched.`
@@ -75,13 +79,13 @@ export default class AutothreadCommand extends AbstractCommand {
 		return `Watching ${channel}.\n${describe(channel.id, options, interaction.guild)}`
 	}
 
-	private async remove(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
+	private async remove(interaction: CachedChatInput): Promise<string> {
 		const channel = interaction.options.getChannel('channel', true)
 		const removed = await this.bot.services.require(Watchlist).remove(interaction.guildId, channel.id)
 		return removed ? `No longer watching ${channel}.` : `${channel} is not watched.`
 	}
 
-	private async list(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
+	private async list(interaction: CachedChatInput): Promise<string> {
 		const channels = this.bot.services.require(Watchlist).list(interaction.guildId)
 		if (channels.length === 0) {
 			return 'No channel is watched yet. Use `/autothread add` to watch one.'
@@ -89,7 +93,7 @@ export default class AutothreadCommand extends AbstractCommand {
 		return channels.map(([channelId, options]) => describe(channelId, options, interaction.guild)).join('\n')
 	}
 
-	private async preview(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
+	private async preview(interaction: CachedChatInput): Promise<string> {
 		const channel = interaction.options.getChannel('channel', true)
 		const watchlist = this.bot.services.require(Watchlist)
 		const options = watchlist.get(interaction.guildId, channel.id) ?? watchlist.defaults

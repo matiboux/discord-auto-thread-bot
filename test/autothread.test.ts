@@ -33,6 +33,7 @@ function fakeInteraction(subcommand: string, values: Record<string, unknown> = {
 		member: { displayName: 'Ada' },
 		options: {
 			getSubcommand: () => subcommand,
+			getSubcommandGroup: () => null,
 			getChannel: (name: string) => values[name] ?? null,
 			getString: (name: string) => values[name] ?? null,
 			getInteger: (name: string) => values[name] ?? null,
