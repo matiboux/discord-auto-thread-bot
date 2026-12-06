@@ -587,7 +587,7 @@ packages:
     resolution: {integrity: sha512-HaBNBR5/IexJZg4Cvehcvf4jJ1d/0eXkPz0B+qeDTDcgG8t3UAqzRq2Ve9FaJbSbGPHliAAYMEwakSOB0fM79Q==}
 
   discord-mel@file:vendor/discord-mel.tgz:
-    resolution: {integrity: sha512-0tO3qE/ntWxQLZ53VkyVVOco8pUOoechAMwU/zoagy+An6ZabNumKoAW56kGvM9ShoWFvou7GmaEQX/VtYc9OA==, tarball: file:vendor/discord-mel.tgz}
+    resolution: {integrity: sha512-PhHqd1hUkIDrkLTZCi7zNsoyHwaImZyVftx4eHfaAxF3Eevdp/0hNIIq0UXM/iD9RqvOaJNzShLnJjseHhAYkg==, tarball: file:vendor/discord-mel.tgz}
     version: 1.8.1
 
   discord.js@14.28.1:

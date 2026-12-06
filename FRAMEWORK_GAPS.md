@@ -25,6 +25,7 @@ Each fix is a separate branch of the discord-mel repository, meant to be squash-
 | No environment variables in `config.json` | Token would have to be written in the file | `feat/config-env-vars` |
 | No `Bot` export (despite the README), intents are a second constructor argument, `absPath` is required | Spec's `new Bot({ appPath, configFile, intents })` is not possible | `feat/bot-options` |
 | No way to request a privileged intent only when it is enabled | Login fails without Message Content enabled | `feat/optional-privileged-intents` (based on `feat/bot-options`) |
+| Listens to the deprecated `ready` event, renamed `clientReady` (removed in discord.js v15) | Deprecation warning at startup | `fix/client-ready-event` |
 | `start()` without a token rejects with no error and no log | Silent failure when `DISCORD_TOKEN` is unset | `fix/start-missing-token-error` |
 
 ## Still open (worked around in this project)
