@@ -12,19 +12,17 @@ RUN --mount=type=cache,id=npm,target=/root/.npm \
 
 
 # --
-# Dependencies (discord-mel is installed from vendor/ until released on npm)
+# Dependencies
 
 FROM node_base AS deps_dev
 
-COPY --link package.json pnpm-lock.yaml ./
-COPY --link vendor/ ./vendor/
+COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 	pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 FROM node_base AS deps_prod
 
-COPY --link package.json pnpm-lock.yaml ./
-COPY --link vendor/ ./vendor/
+COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 	pnpm install --frozen-lockfile --prod --store-dir /pnpm/store
 

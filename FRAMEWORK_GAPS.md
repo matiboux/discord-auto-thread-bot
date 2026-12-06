@@ -2,31 +2,31 @@
 
 What this bot needed from discord-mel 1.8.1 and did not find. This list is input to the mel roadmap.
 
-Until a release ships the fixes below, the bot depends on a build of the framework vendored in
-[vendor/](vendor/README.md).
+The fixes below were released in [discord-mel 1.9.0](https://github.com/matiboux/discord-mel/releases/tag/v1.9.0),
+which the bot now depends on.
 
-## Fixed in the framework (pending review and release)
+## Fixed in discord-mel 1.9.0
 
-Each fix is a separate branch of the discord-mel repository, meant to be squash-merged on its own.
+Each fix was merged as its own pull request.
 
-| Gap | Impact on this bot | Branch |
+| Gap | Impact on this bot | Pull request |
 | --- | --- | --- |
-| js-yaml 5 has no default export, so importing discord-mel crashes at startup | Bot cannot start at all | `fix/js-yaml-5-import` |
-| `serialize` crashes on `null`; `unserialize` turns `null` and arrays into `{}` | `"greeting": null` and `ignoreRoles` are corrupted in config and state | `fix/unserialize-null-arrays` |
-| `setState` does not await `save`, so save errors are unhandled rejections | State changes can be lost silently | `fix/state-await-save` |
-| The state file's directory is not created | Crash on first save with `stateFile: "data/state.json"` | `fix/state-create-directory` |
-| State backups are written with `JSON.stringify`, losing `Map` based data | Incomplete backups | `fix/state-backup-serialize` |
-| A throwing or rejecting hook callback is unhandled and stops the next callbacks | One failing listener breaks the others, or the process | `fix/hook-callback-errors` |
-| Replies use the deprecated `ephemeral` option | discord.js deprecation warnings | `fix/ephemeral-message-flags` |
-| A failing command replies "You are not allowed…", and the reply fails if it was already deferred | Wrong error message for users | `fix/command-error-reply` (based on `fix/ephemeral-message-flags`) |
-| Slash commands are registered only in guilds known at startup; an unbound `logger.warn` crashes on fetch errors | `/autothread` is missing in guilds joined after startup | `feat/register-commands-on-guild-join` |
-| `AbstractEventSubscriber` and its types are not exported | Listeners cannot be written as subscribers | `feat/export-event-subscriber` |
-| `applicationCommands` only accepts a plain `SlashCommandBuilder`, not one with subcommands | Type error on `/autothread`'s subcommands | `fix/application-command-builder-types` |
-| No environment variables in `config.json` | Token would have to be written in the file | `feat/config-env-vars` |
-| No `Bot` export (despite the README), intents are a second constructor argument, `absPath` is required | Spec's `new Bot({ appPath, configFile, intents })` is not possible | `feat/bot-options` |
-| No way to request a privileged intent only when it is enabled | Login fails without Message Content enabled | `feat/optional-privileged-intents` (based on `feat/bot-options`) |
-| Listens to the deprecated `ready` event, renamed `clientReady` (removed in discord.js v15) | Deprecation warning at startup | `fix/client-ready-event` |
-| `start()` without a token rejects with no error and no log | Silent failure when `DISCORD_TOKEN` is unset | `fix/start-missing-token-error` |
+| js-yaml 5 has no default export, so importing discord-mel crashes at startup | Bot cannot start at all | [#22](https://github.com/matiboux/discord-mel/pull/22) |
+| `serialize` crashes on `null`; `unserialize` turns `null` and arrays into `{}` | `"greeting": null` and `ignoreRoles` are corrupted in config and state | [#23](https://github.com/matiboux/discord-mel/pull/23) |
+| `setState` does not await `save`, so save errors are unhandled rejections | State changes can be lost silently | [#25](https://github.com/matiboux/discord-mel/pull/25) |
+| The state file's directory is not created | Crash on first save with `stateFile: "data/state.json"` | [#26](https://github.com/matiboux/discord-mel/pull/26) |
+| State backups are written with `JSON.stringify`, losing `Map` based data | Incomplete backups | [#27](https://github.com/matiboux/discord-mel/pull/27) |
+| A throwing or rejecting hook callback is unhandled and stops the next callbacks | One failing listener breaks the others, or the process | [#24](https://github.com/matiboux/discord-mel/pull/24) |
+| Replies use the deprecated `ephemeral` option | discord.js deprecation warnings | [#30](https://github.com/matiboux/discord-mel/pull/30) |
+| A failing command replies "You are not allowed…", and the reply fails if it was already deferred | Wrong error message for users | [#31](https://github.com/matiboux/discord-mel/pull/31) |
+| Slash commands are registered only in guilds known at startup; an unbound `logger.warn` crashes on fetch errors | `/autothread` is missing in guilds joined after startup | [#32](https://github.com/matiboux/discord-mel/pull/32) |
+| `AbstractEventSubscriber` and its types are not exported | Listeners cannot be written as subscribers | [#33](https://github.com/matiboux/discord-mel/pull/33) |
+| `applicationCommands` only accepts a plain `SlashCommandBuilder`, not one with subcommands | Type error on `/autothread`'s subcommands | [#34](https://github.com/matiboux/discord-mel/pull/34) |
+| No environment variables in `config.json` | Token would have to be written in the file | [#35](https://github.com/matiboux/discord-mel/pull/35) |
+| No `Bot` export (despite the README), intents are a second constructor argument, `absPath` is required | Spec's `new Bot({ appPath, configFile, intents })` is not possible | [#36](https://github.com/matiboux/discord-mel/pull/36) |
+| No way to request a privileged intent only when it is enabled | Login fails without Message Content enabled | [#37](https://github.com/matiboux/discord-mel/pull/37) |
+| Listens to the deprecated `ready` event, renamed `clientReady` (removed in discord.js v15) | Deprecation warning at startup | [#29](https://github.com/matiboux/discord-mel/pull/29) |
+| `start()` without a token rejects with no error and no log | Silent failure when `DISCORD_TOKEN` is unset | [#28](https://github.com/matiboux/discord-mel/pull/28) |
 
 ## Still open (worked around in this project)
 

@@ -15,8 +15,6 @@ services:
         - action: rebuild
           path: ./pnpm-lock.yaml
         - action: rebuild
-          path: ./vendor/
-        - action: rebuild
           path: ./Dockerfile
         # Source code: synced, then compiled when the container restarts
         - action: sync+restart

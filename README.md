@@ -189,8 +189,8 @@ pnpm test
 With Docker, `docker compose watch` builds a development image and restarts the bot when `src/` changes
 ([`compose.override.yaml`](compose.override.yaml)). The state is kept in the `state` volume.
 
-discord-mel is currently installed from [`vendor/`](vendor/README.md), a build that includes the framework fixes
-listed in [FRAMEWORK_GAPS.md](FRAMEWORK_GAPS.md).
+The bot requires discord-mel 1.9.0 or later, which includes the framework fixes listed in
+[FRAMEWORK_GAPS.md](FRAMEWORK_GAPS.md).
 
 ### Manual checklist
 
