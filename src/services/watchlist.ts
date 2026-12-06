@@ -1,4 +1,4 @@
-import type { Mel } from 'discord-mel'
+import { AbstractService, type Mel } from 'discord-mel'
 
 import { ARCHIVE_DURATIONS, type ChannelOptions } from '../types.js'
 import { DEFAULT_TEMPLATE } from './threadName.js'
@@ -13,16 +13,20 @@ export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
 /**
  * Per-guild list of watched channels and their options,
  * read from and written to discord-mel's persisted state.
+ * A discord-mel service: listeners and commands get it with bot.services.require(Watchlist).
  */
-export class Watchlist {
-	/** Options of newly watched channels */
+export class Watchlist extends AbstractService {
+	/** Options of newly watched channels, from the config's defaults */
 	public readonly defaults: ChannelOptions
 
-	public constructor(
-		private readonly state: Mel['state'],
-		defaults: Partial<ChannelOptions> = {},
-	) {
-		this.defaults = normalize(defaults, DEFAULT_CHANNEL_OPTIONS)
+	private readonly state: Mel['state']
+
+	public constructor(name: string, _config?: unknown, bot?: Mel) {
+		super(name, undefined, bot)
+		if (!bot) throw new Error('The watchlist service needs a bot')
+
+		this.state = bot.state
+		this.defaults = normalize(bot.config.defaults ?? {}, DEFAULT_CHANNEL_OPTIONS)
 	}
 
 	public get(guildId: string, channelId: string): ChannelOptions | undefined {
@@ -92,9 +96,4 @@ function normalize(options: Partial<ChannelOptions>, base: ChannelOptions): Chan
 		greeting: pick('greeting', value => value === null || (typeof value === 'string' && value.trim() !== '')),
 		ignoreRoles: [...pick('ignoreRoles', value => Array.isArray(value))],
 	}
-}
-
-/** The watchlist of a bot, with the defaults from its config.json */
-export function watchlistOf(bot: Mel): Watchlist {
-	return new Watchlist(bot.state, bot.config.defaults)
 }

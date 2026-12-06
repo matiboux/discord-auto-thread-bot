@@ -6,7 +6,7 @@ import { Bot, Discord } from 'discord-mel'
 import AutothreadCommand from './commands/autothread.js'
 import CleanupListener from './listeners/cleanup.js'
 import MessageCreateListener from './listeners/messageCreate.js'
-import { watchlistOf } from './services/watchlist.js'
+import { Watchlist } from './services/watchlist.js'
 
 const { GatewayIntentBits } = Discord
 
@@ -33,11 +33,13 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 	})
 }
 
+// The watchlist service is shared by the listeners and the command
+bot.loadService('watchlist', Watchlist, true)
 bot.commands.add(AutothreadCommand)
 bot.loadEventSubscriber(MessageCreateListener)
 bot.loadEventSubscriber(CleanupListener)
 
-const seeded = await watchlistOf(bot).seed(bot.config.bootstrapChannels ?? {})
+const seeded = await bot.services.require(Watchlist).seed(bot.config.bootstrapChannels ?? {})
 if (seeded > 0) {
 	bot.logger.info(`Watching ${seeded} channel(s) from bootstrapChannels`, 'AutoThread')
 }

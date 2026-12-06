@@ -2,7 +2,7 @@ import { AbstractCommand, Discord, type Mel } from 'discord-mel'
 
 import { missingPermissions } from '../services/permissions.js'
 import { renderThreadName } from '../services/threadName.js'
-import { watchlistOf } from '../services/watchlist.js'
+import { Watchlist } from '../services/watchlist.js'
 import type { ArchiveDuration, ChannelOptions } from '../types.js'
 
 const { ChannelType, MessageFlags, PermissionFlagsBits } = Discord
@@ -63,7 +63,7 @@ export default class AutothreadCommand extends AbstractCommand {
 			return `${channel} is not supported: only text and announcement channels can be watched.`
 		}
 
-		const watchlist = watchlistOf(this.bot)
+		const watchlist = this.bot.services.require(Watchlist)
 		const template = interaction.options.getString('template')
 		const greeting = interaction.options.getString('greeting')
 		const options = await watchlist.add(interaction.guildId, channel.id, {
@@ -77,12 +77,12 @@ export default class AutothreadCommand extends AbstractCommand {
 
 	private async remove(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
 		const channel = interaction.options.getChannel('channel', true)
-		const removed = await watchlistOf(this.bot).remove(interaction.guildId, channel.id)
+		const removed = await this.bot.services.require(Watchlist).remove(interaction.guildId, channel.id)
 		return removed ? `No longer watching ${channel}.` : `${channel} is not watched.`
 	}
 
 	private async list(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
-		const channels = watchlistOf(this.bot).list(interaction.guildId)
+		const channels = this.bot.services.require(Watchlist).list(interaction.guildId)
 		if (channels.length === 0) {
 			return 'No channel is watched yet. Use `/autothread add` to watch one.'
 		}
@@ -91,7 +91,7 @@ export default class AutothreadCommand extends AbstractCommand {
 
 	private async preview(interaction: Discord.ChatInputCommandInteraction<'cached'>): Promise<string> {
 		const channel = interaction.options.getChannel('channel', true)
-		const watchlist = watchlistOf(this.bot)
+		const watchlist = this.bot.services.require(Watchlist)
 		const options = watchlist.get(interaction.guildId, channel.id) ?? watchlist.defaults
 		const name = renderThreadName(options.nameTemplate, {
 			author: interaction.member.displayName,

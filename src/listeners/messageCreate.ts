@@ -2,7 +2,7 @@ import { AbstractEventSubscriber, Discord, type SubscribedEventsType } from 'dis
 
 import { missingPermissions } from '../services/permissions.js'
 import { renderThreadName } from '../services/threadName.js'
-import { watchlistOf } from '../services/watchlist.js'
+import { Watchlist } from '../services/watchlist.js'
 
 const { GatewayIntentBits, RESTJSONErrorCodes } = Discord
 
@@ -28,7 +28,7 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 	public async onMessageCreate(message: Discord.Message): Promise<void> {
 		if (!message.inGuild() || message.author.bot || message.webhookId || message.system) return
 
-		const options = watchlistOf(this.mel).get(message.guildId, message.channelId)
+		const options = this.mel.services.require(Watchlist).get(message.guildId, message.channelId)
 		if (!options || message.hasThread) return
 		if (options.ignoreRoles.length > 0 && message.member?.roles.cache.hasAny(...options.ignoreRoles)) return
 

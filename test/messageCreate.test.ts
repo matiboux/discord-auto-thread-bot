@@ -1,9 +1,9 @@
-import { Discord } from 'discord-mel'
+import { Discord, type Mel } from 'discord-mel'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MessageCreateListener from '../src/listeners/messageCreate.js'
-import { watchlistOf } from '../src/services/watchlist.js'
-import { apiError, fakeBot } from './helpers.js'
+import { Watchlist } from '../src/services/watchlist.js'
+import { apiError, testBot } from './helpers.js'
 
 const { PermissionFlagsBits, RESTJSONErrorCodes } = Discord
 // Every permission but Administrator, which would imply the others
@@ -32,13 +32,15 @@ function fakeMessage(overrides: Record<string, unknown> = {}) {
 }
 
 describe('MessageCreateListener', () => {
-	let bot: ReturnType<typeof fakeBot>
+	let bot: Mel
 	let listener: MessageCreateListener
 
 	beforeEach(async () => {
-		bot = fakeBot()
+		bot = testBot()
+		vi.spyOn(bot.logger, 'warn')
+		vi.spyOn(bot.logger, 'error')
 		listener = new MessageCreateListener(bot)
-		await watchlistOf(bot).add('g1', 'c1', { autoArchiveDuration: 60 })
+		await bot.services.require(Watchlist).add('g1', 'c1', { autoArchiveDuration: 60 })
 	})
 
 	it('creates a thread named from the template', async () => {
@@ -49,7 +51,7 @@ describe('MessageCreateListener', () => {
 	})
 
 	it('posts the greeting in the new thread when configured', async () => {
-		await watchlistOf(bot).add('g1', 'c1', { greeting: 'Welcome!' })
+		await bot.services.require(Watchlist).add('g1', 'c1', { greeting: 'Welcome!' })
 		const { message, thread } = fakeMessage()
 		await listener.onMessageCreate(message)
 		expect(thread.send).toHaveBeenCalledWith({ content: 'Welcome!', allowedMentions: { parse: [] } })
@@ -73,7 +75,7 @@ describe('MessageCreateListener', () => {
 	])('ignores a message %s', (rule, overrides) => {
 		it('without creating a thread', async () => {
 			if (rule === 'from a member with an ignored role') {
-				await watchlistOf(bot).add('g1', 'c1', { ignoreRoles: ['muted'] })
+				await bot.services.require(Watchlist).add('g1', 'c1', { ignoreRoles: ['muted'] })
 			}
 			const { message, startThread } = fakeMessage(overrides)
 			await listener.onMessageCreate(message)
@@ -95,7 +97,7 @@ describe('MessageCreateListener', () => {
 	})
 
 	it('creates the thread but skips the greeting without Send Messages in Threads', async () => {
-		await watchlistOf(bot).add('g1', 'c1', { greeting: 'Welcome!' })
+		await bot.services.require(Watchlist).add('g1', 'c1', { greeting: 'Welcome!' })
 		const permissions = ALL_PERMISSIONS.filter(permission => permission !== PermissionFlagsBits.SendMessagesInThreads)
 		const { message, startThread, thread } = fakeMessage({
 			channel: { name: 'help', permissionsFor: () => new Discord.PermissionsBitField(permissions) },
@@ -138,7 +140,8 @@ describe('MessageCreateListener', () => {
 	})
 
 	it('warns once at startup when the Message Content intent is missing', () => {
-		const botWithoutIntent = fakeBot({}, [])
+		const botWithoutIntent = testBot({}, { intents: [] })
+		vi.spyOn(botWithoutIntent.logger, 'warn')
 		new MessageCreateListener(botWithoutIntent).onReady()
 		expect(botWithoutIntent.logger.warn).toHaveBeenCalledTimes(1)
 

@@ -1,9 +1,9 @@
-import { Discord } from 'discord-mel'
+import { Discord, type Mel } from 'discord-mel'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AutothreadCommand from '../src/commands/autothread.js'
-import { watchlistOf } from '../src/services/watchlist.js'
-import { fakeBot } from './helpers.js'
+import { Watchlist } from '../src/services/watchlist.js'
+import { testBot } from './helpers.js'
 
 const { ChannelType, PermissionFlagsBits } = Discord
 
@@ -49,11 +49,11 @@ async function run(command: AutothreadCommand, subcommand: string, values: Recor
 }
 
 describe('AutothreadCommand', () => {
-	let bot: ReturnType<typeof fakeBot>
+	let bot: Mel
 	let command: AutothreadCommand
 
 	beforeEach(() => {
-		bot = fakeBot({ defaults: { autoArchiveDuration: 4320 } })
+		bot = testBot({ defaults: { autoArchiveDuration: 4320 } })
 		command = new AutothreadCommand('AutothreadCommand', bot)
 	})
 
@@ -66,13 +66,13 @@ describe('AutothreadCommand', () => {
 	it('adds a channel with the given options', async () => {
 		const content = await run(command, 'add', { channel: channels.get('c1'), template: '{content}', archive: 60, greeting: 'Hi' })
 		expect(content).toContain('Watching <#c1>')
-		expect(watchlistOf(bot).get('g1', 'c1')).toEqual({ nameTemplate: '{content}', autoArchiveDuration: 60, greeting: 'Hi', ignoreRoles: [] })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')).toEqual({ nameTemplate: '{content}', autoArchiveDuration: 60, greeting: 'Hi', ignoreRoles: [] })
 	})
 
 	it('updates options and resets them with "-"', async () => {
 		await run(command, 'add', { channel: channels.get('c1'), template: '{content}', greeting: 'Hi' })
 		await run(command, 'add', { channel: channels.get('c1'), template: '-', greeting: '-' })
-		expect(watchlistOf(bot).get('g1', 'c1')).toMatchObject({ nameTemplate: '{author} — {content}', autoArchiveDuration: 4320, greeting: null })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')).toMatchObject({ nameTemplate: '{author} — {content}', autoArchiveDuration: 4320, greeting: null })
 	})
 
 	it.each([
@@ -81,11 +81,11 @@ describe('AutothreadCommand', () => {
 	])('rejects %s channels', async (_, type) => {
 		const content = await run(command, 'add', { channel: fakeChannel('f1', type) })
 		expect(content).toContain('not supported')
-		expect(watchlistOf(bot).list('g1')).toEqual([])
+		expect(bot.services.require(Watchlist).list('g1')).toEqual([])
 	})
 
 	it('removes a channel', async () => {
-		await watchlistOf(bot).add('g1', 'c1')
+		await bot.services.require(Watchlist).add('g1', 'c1')
 		expect(await run(command, 'remove', { channel: channels.get('c1') })).toContain('No longer watching')
 		expect(await run(command, 'remove', { channel: channels.get('c1') })).toContain('is not watched')
 	})
@@ -93,9 +93,9 @@ describe('AutothreadCommand', () => {
 	it('lists channels and flags missing permissions', async () => {
 		expect(await run(command, 'list')).toContain('No channel is watched')
 
-		await watchlistOf(bot).add('g1', 'c1')
-		await watchlistOf(bot).add('g1', 'c2')
-		await watchlistOf(bot).add('g1', 'gone')
+		await bot.services.require(Watchlist).add('g1', 'c1')
+		await bot.services.require(Watchlist).add('g1', 'c2')
+		await bot.services.require(Watchlist).add('g1', 'gone')
 		const lines = (await run(command, 'list')).split('\n')
 		expect(lines).toHaveLength(3)
 		expect(lines[0]).not.toContain('⚠️')
@@ -104,7 +104,7 @@ describe('AutothreadCommand', () => {
 	})
 
 	it('previews the thread name of a message', async () => {
-		await watchlistOf(bot).add('g1', 'c1', { nameTemplate: '{channel}: {content}' })
+		await bot.services.require(Watchlist).add('g1', 'c1', { nameTemplate: '{channel}: {content}' })
 		expect(await run(command, 'preview', { channel: channels.get('c1'), text: '**Help** <@1>' })).toContain('> channel-c1: Help')
 		expect(await run(command, 'preview', { channel: channels.get('c2'), text: 'Hello' })).toContain('> Ada — Hello')
 	})

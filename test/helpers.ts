@@ -1,25 +1,28 @@
-import { AbstractDB, AbstractState, Discord, type IBaseDB, type Mel } from 'discord-mel'
-import { vi } from 'vitest'
+import { Bot, Discord, type Mel } from 'discord-mel'
 
-/** discord-mel's state, kept in memory (no state file) */
-export class MemoryState extends AbstractState<IBaseDB> {
-	protected initProperties(): void {
-		this._db = new AbstractDB()
-	}
+import { Watchlist } from '../src/services/watchlist.js'
+
+interface TestBotOptions {
+	/** Gateway intents granted to the bot, Message Content by default */
+	intents?: Discord.GatewayIntentBits[]
+	/** Application path, for a state file */
+	appPath?: string
 }
 
-/** The parts of a discord-mel bot used by listeners and commands */
-export function fakeBot(
-	config: Pick<Mel['config'], 'defaults' | 'bootstrapChannels'> = {},
-	intents: Discord.GatewayIntentBits[] = [Discord.GatewayIntentBits.MessageContent],
-) {
-	const bot = {
-		state: new MemoryState(),
+/**
+ * A real discord-mel bot without config file, as in src/index.ts but not connected to Discord.
+ * Its state is kept in memory, unless the config has a stateFile.
+ */
+export function testBot(config: Partial<Mel['config']> = {}, options: TestBotOptions = {}): Mel {
+	const bot = new Bot({
+		appPath: options.appPath,
+		configFile: null,
 		config,
-		logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-		client: { options: { intents: new Discord.IntentsBitField(intents) } },
-	}
-	return bot as typeof bot & Mel
+		logLevel: 'FATAL',
+		intents: options.intents ?? [Discord.GatewayIntentBits.MessageContent],
+	})
+	bot.loadService('watchlist', Watchlist, true)
+	return bot
 }
 
 /** A Discord API error as thrown by discord.js's REST client */

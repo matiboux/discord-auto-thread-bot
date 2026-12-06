@@ -2,27 +2,23 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { AbstractDB, AbstractState, type IBaseDB } from 'discord-mel'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_CHANNEL_OPTIONS, Watchlist } from '../src/services/watchlist.js'
-
-/** discord-mel's state, persisted to a file like in the bot */
-class FileState extends AbstractState<IBaseDB> {
-	protected initProperties(): void {
-		this._db = new AbstractDB()
-	}
-}
+import { testBot } from './helpers.js'
 
 describe('Watchlist', () => {
 	let dir: string
-	let stateFile: string
 	let watchlist: Watchlist
+
+	/** The watchlist service of a new bot, with its state persisted in dir */
+	function start(config = {}): Watchlist {
+		return testBot({ stateFile: 'data/state.json', ...config }, { appPath: dir }).services.require(Watchlist)
+	}
 
 	beforeEach(() => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watchlist-'))
-		stateFile = path.join(dir, 'data', 'state.json')
-		watchlist = new Watchlist(new FileState(stateFile))
+		watchlist = start()
 	})
 
 	afterEach(() => {
@@ -37,7 +33,7 @@ describe('Watchlist', () => {
 	})
 
 	it('uses the configured defaults', async () => {
-		watchlist = new Watchlist(new FileState(stateFile), { greeting: 'Hi!', autoArchiveDuration: 60 })
+		watchlist = start({ defaults: { greeting: 'Hi!', autoArchiveDuration: 60 } })
 		expect(await watchlist.add('g1', 'c1')).toMatchObject({ greeting: 'Hi!', autoArchiveDuration: 60 })
 	})
 
@@ -96,7 +92,7 @@ describe('Watchlist', () => {
 		await watchlist.add('g1', 'c2')
 		await watchlist.remove('g1', 'c2')
 
-		const restarted = new Watchlist(new FileState(stateFile))
+		const restarted = start()
 		expect(restarted.list('g1')).toEqual([['c1', { ...DEFAULT_CHANNEL_OPTIONS, ignoreRoles: ['r1', 'r2'] }]])
 	})
 })
