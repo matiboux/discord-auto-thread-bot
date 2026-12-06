@@ -23,7 +23,8 @@ export interface StateStore {
  * read from and written to discord-mel's persisted state.
  */
 export class Watchlist {
-	private readonly defaults: ChannelOptions
+	/** Options of newly watched channels */
+	public readonly defaults: ChannelOptions
 
 	public constructor(
 		private readonly state: StateStore,
