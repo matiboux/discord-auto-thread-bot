@@ -22,16 +22,9 @@ const bot = new Bot({
 	intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
 	// Privileged: only requested if enabled for the application in the developer portal
 	optionalIntents: [GatewayIntentBits.MessageContent],
+	// Log unhandled rejections, and on SIGINT/SIGTERM save the state and disconnect before exiting
+	handleProcessEvents: true,
 })
-
-process.on('unhandledRejection', reason => {
-	bot.logger.error(reason instanceof Error ? reason : new Error(String(reason)), 'Process')
-})
-for (const signal of ['SIGINT', 'SIGTERM']) {
-	process.once(signal, () => {
-		bot.client.destroy().finally(() => process.exit(0))
-	})
-}
 
 // The watchlist service is shared by the listeners and the command
 bot.loadService('watchlist', Watchlist, true)
