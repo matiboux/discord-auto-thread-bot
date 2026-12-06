@@ -1,4 +1,6 @@
-import { ARCHIVE_DURATIONS, type BotState, type ChannelOptions } from '../types.js'
+import type { Mel } from 'discord-mel'
+
+import { type AppConfig, ARCHIVE_DURATIONS, type BotState, type ChannelOptions } from '../types.js'
 import { DEFAULT_TEMPLATE } from './threadName.js'
 
 export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
@@ -97,4 +99,9 @@ function normalize(options: Partial<ChannelOptions>, base: ChannelOptions): Chan
 		greeting: pick('greeting', value => value === null || (typeof value === 'string' && value.trim() !== '')),
 		ignoreRoles: [...pick('ignoreRoles', value => Array.isArray(value))],
 	}
+}
+
+/** The watchlist of a bot, with the defaults from its config.json */
+export function watchlistOf(bot: Mel): Watchlist {
+	return new Watchlist(bot.state, (bot.config as AppConfig).defaults)
 }
