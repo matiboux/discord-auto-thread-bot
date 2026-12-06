@@ -1,6 +1,6 @@
 import type { Mel } from 'discord-mel'
 
-import { type AppConfig, ARCHIVE_DURATIONS, type BotState, type ChannelOptions } from '../types.js'
+import { ARCHIVE_DURATIONS, type ChannelOptions } from '../types.js'
 import { DEFAULT_TEMPLATE } from './threadName.js'
 
 export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
@@ -8,14 +8,6 @@ export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
 	autoArchiveDuration: 1440,
 	greeting: null,
 	ignoreRoles: [],
-}
-
-type StateDB = Partial<BotState> & Record<string, unknown>
-
-/** The part of discord-mel's state (AbstractState) the watchlist relies on */
-export interface StateStore {
-	readonly db: StateDB
-	setState(callback: (db: StateDB) => void): Promise<void>
 }
 
 /**
@@ -27,7 +19,7 @@ export class Watchlist {
 	public readonly defaults: ChannelOptions
 
 	public constructor(
-		private readonly state: StateStore,
+		private readonly state: Mel['state'],
 		defaults: Partial<ChannelOptions> = {},
 	) {
 		this.defaults = normalize(defaults, DEFAULT_CHANNEL_OPTIONS)
@@ -104,5 +96,5 @@ function normalize(options: Partial<ChannelOptions>, base: ChannelOptions): Chan
 
 /** The watchlist of a bot, with the defaults from its config.json */
 export function watchlistOf(bot: Mel): Watchlist {
-	return new Watchlist(bot.state, (bot.config as AppConfig).defaults)
+	return new Watchlist(bot.state, bot.config.defaults)
 }

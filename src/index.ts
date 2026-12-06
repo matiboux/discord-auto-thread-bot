@@ -7,7 +7,6 @@ import AutothreadCommand from './commands/autothread.js'
 import CleanupListener from './listeners/cleanup.js'
 import MessageCreateListener from './listeners/messageCreate.js'
 import { watchlistOf } from './services/watchlist.js'
-import type { AppConfig } from './types.js'
 
 const { GatewayIntentBits } = Discord
 
@@ -38,7 +37,7 @@ bot.commands.add(AutothreadCommand)
 bot.loadEventSubscriber(MessageCreateListener)
 bot.loadEventSubscriber(CleanupListener)
 
-const seeded = await watchlistOf(bot).seed((bot.config as AppConfig).bootstrapChannels ?? {})
+const seeded = await watchlistOf(bot).seed(bot.config.bootstrapChannels ?? {})
 if (seeded > 0) {
 	bot.logger.info(`Watching ${seeded} channel(s) from bootstrapChannels`, 'AutoThread')
 }

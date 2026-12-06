@@ -1,5 +1,3 @@
-import type { AbstractConfig } from 'discord-mel'
-
 /** Thread auto-archive durations accepted by Discord, in minutes */
 export const ARCHIVE_DURATIONS = [60, 1440, 4320, 10080] as const
 export type ArchiveDuration = (typeof ARCHIVE_DURATIONS)[number]
@@ -17,15 +15,17 @@ export interface GuildState {
 	channels: Record<string, ChannelOptions>
 }
 
-export interface BotState {
-	guilds: Record<string, GuildState>
-}
+// Application keys of config.json and shape of the state, declared on discord-mel's types
+// so that bot.config and bot.state.db are typed everywhere
+declare module 'discord-mel' {
+	interface AbstractConfig {
+		/** Options of newly watched channels */
+		defaults?: Partial<ChannelOptions>
+		/** Guild ID → channel IDs, seeded into the state on first start */
+		bootstrapChannels?: Record<string, string[]>
+	}
 
-/** Application keys of config.json, next to discord-mel's own keys (token, stateFile...) */
-export interface BotConfig {
-	defaults?: Partial<ChannelOptions>
-	/** Guild ID → channel IDs, seeded into the state on first start */
-	bootstrapChannels?: Record<string, string[]>
+	interface IBaseDB {
+		guilds?: Record<string, GuildState>
+	}
 }
-
-export type AppConfig = AbstractConfig & BotConfig

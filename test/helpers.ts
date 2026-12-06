@@ -1,8 +1,6 @@
 import { AbstractDB, AbstractState, Discord, type IBaseDB, type Mel } from 'discord-mel'
 import { vi } from 'vitest'
 
-import type { BotConfig } from '../src/types.js'
-
 /** discord-mel's state, kept in memory (no state file) */
 export class MemoryState extends AbstractState<IBaseDB> {
 	protected initProperties(): void {
@@ -12,7 +10,7 @@ export class MemoryState extends AbstractState<IBaseDB> {
 
 /** The parts of a discord-mel bot used by listeners and commands */
 export function fakeBot(
-	config: BotConfig = {},
+	config: Pick<Mel['config'], 'defaults' | 'bootstrapChannels'> = {},
 	intents: Discord.GatewayIntentBits[] = [Discord.GatewayIntentBits.MessageContent],
 ) {
 	const bot = {
