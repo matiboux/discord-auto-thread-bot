@@ -16,13 +16,12 @@ You need a Discord account and a test server where you can add bots. Then either
    - Optionally enable **Message Content Intent**. Without it, threads are named `{author} — {date}`
      instead of using the message text.
 
-2. **Invite it** to your test server, replacing `APP_ID` with the application ID from **General Information**:
+2. **Invite it** to your test server. In **OAuth2 → OAuth2 URL Generator**, select:
+   - Scopes: `bot` and `applications.commands`.
+   - Bot permissions: View Channels, Read Message History, Create Public Threads and Send Messages in Threads.
+   - Integration type: Guild Install.
 
-   ```
-   https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot+applications.commands&permissions=309237711872
-   ```
-
-   The permissions are View Channel, Read Message History, Create Public Threads and Send Messages in Threads.
+   Open the generated URL and pick your server. Its permissions value should be `309237711872`.
 
 3. **Start the bot**: put the token in a `.env` file, read by Docker Compose and by `pnpm start`:
 
