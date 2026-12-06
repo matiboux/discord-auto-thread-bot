@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       discord-mel:
-        specifier: ^1.9.0
-        version: 1.9.0
+        specifier: file:vendor/discord-mel.tgz
+        version: file:vendor/discord-mel.tgz
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.9
@@ -586,8 +586,9 @@ packages:
   discord-api-types@0.38.62:
     resolution: {integrity: sha512-HaBNBR5/IexJZg4Cvehcvf4jJ1d/0eXkPz0B+qeDTDcgG8t3UAqzRq2Ve9FaJbSbGPHliAAYMEwakSOB0fM79Q==}
 
-  discord-mel@1.9.0:
-    resolution: {integrity: sha512-ednlKBmZt5NVVeIwIYQ7LdBFK7Ztv5jm2KJVKJJtS9sAl2ZycMegrV+Le/BbONBGKVXEm6LxY5T5kSxUIc7o2g==}
+  discord-mel@file:vendor/discord-mel.tgz:
+    resolution: {integrity: sha512-X/zsvz9/tHe0pj89lii3BiEvGkbcpwiuX0x1S5e+5TXCXJ92E4IzzDssgAx7VkIvptu8LHuJI4/mwkwSxREkpw==, tarball: file:vendor/discord-mel.tgz}
+    version: 1.9.0
 
   discord.js@14.28.1:
     resolution: {integrity: sha512-Je5OcqgurnIUQK4vR+gQnmzOf/lNQsD6d/UkV8ZOj+bFa5zJXPyiGXlbywp2EagwshVT18y7YNQNSRd3FjYkDw==}
@@ -1147,7 +1148,7 @@ snapshots:
 
   discord-api-types@0.38.62: {}
 
-  discord-mel@1.9.0:
+  discord-mel@file:vendor/discord-mel.tgz:
     dependencies:
       '@discordjs/builders': 1.15.0
       '@discordjs/rest': 2.6.3

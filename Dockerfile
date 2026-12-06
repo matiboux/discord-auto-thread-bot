@@ -17,12 +17,14 @@ RUN --mount=type=cache,id=npm,target=/root/.npm \
 FROM node_base AS deps_dev
 
 COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --link vendor/ ./vendor/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 	pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 FROM node_base AS deps_prod
 
 COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --link vendor/ ./vendor/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 	pnpm install --frozen-lockfile --prod --store-dir /pnpm/store
 
