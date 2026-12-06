@@ -49,15 +49,17 @@ Read the files in this order. Each step introduces one discord-mel concept.
 
 ### 1. Bootstrap: [`src/index.ts`](src/index.ts)
 
-`new Bot({ appPath, configFile, intents, optionalIntents })` creates the discord-mel bot: it loads the config,
-the state and its own built-in event handlers, and creates the discord.js client.
-The bootstrap then registers the command (`bot.commands.add()`) and the listeners (`bot.loadEventSubscriber()`),
-and logs in with `bot.start()`.
+`new Bot({ appPath, configFile, intents, optionalIntents, handleProcessEvents })` creates the discord-mel bot:
+it loads the config, the state and its own built-in event handlers, and creates the discord.js client.
+The bootstrap then loads the watchlist service (`bot.loadService()`), registers the command (`bot.commands.add()`)
+and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
 
 - **Intents**: `Guilds` and `GuildMessages` are required. `MessageContent` is privileged, so it is passed in
   `optionalIntents`: discord-mel requests it only if it is enabled for the application, instead of failing the login.
 - **Config file**: `config.json` if it exists, else [`config.default.json`](config.default.json).
   The `MEL_CONFIG` environment variable overrides the path.
+- **Process events**: with `handleProcessEvents`, discord-mel logs unhandled promise rejections, and on `SIGINT` or
+  `SIGTERM` (`docker compose stop`, Ctrl+C) it disables the services, saves the state and disconnects before exiting.
 
 ### 2. Configuration: [`config.default.json`](config.default.json)
 
@@ -65,7 +67,9 @@ and logs in with `bot.start()`.
 {
   "token": "${DISCORD_TOKEN}",
   "stateFile": "data/state.json",
+  "stateBackups": 5,
   "logLevel": "INFO",
+  "commandsScope": "global",
   "global": { "messageCommands": false },
   "defaults": {
     "nameTemplate": "{author} — {content}",
@@ -76,10 +80,14 @@ and logs in with `bot.start()`.
 }
 ```
 
-- discord-mel reads its own keys: `token`, `stateFile`, `logLevel` and `global`.
+- discord-mel reads its own keys: `token`, `stateFile`, `stateBackups`, `logLevel`, `commandsScope` and `global`.
   `${VAR}` placeholders are replaced with environment variables, so secrets stay out of the file.
+  `commandsScope` and `stateBackups` are explained with the [command](#4-command-srccommandsautothreadts) and the
+  [state](#5-state-srcserviceswatchlistts).
   `global.messageCommands` turns off discord-mel's prefix commands (`!command`), which this bot does not use.
-- Every other key is the application's, available on `bot.config` (typed in [`src/types.ts`](src/types.ts)):
+- Every other key is the application's, available on `bot.config`. [`src/types.ts`](src/types.ts) declares these
+  keys on discord-mel's `AbstractConfig` interface (TypeScript declaration merging), so `bot.config.defaults`
+  is typed everywhere without casts:
   - `defaults`: options of newly watched channels (see [Channel options](#channel-options)).
   - `bootstrapChannels`: guild ID → list of channel IDs, for example `{ "123": ["456", "789"] }`.
     They are watched on first start, so the bot works without running any command.
@@ -109,17 +117,26 @@ On `messageCreate`, the listener:
 
 A command extends discord-mel's `AbstractCommand`:
 
-- `applicationCommands` holds the slash command definitions (discord.js builders). discord-mel registers them in
-  every guild when the bot is ready, and in guilds it joins later.
+- `applicationCommands` holds the slash command definitions (discord.js builders). With `"commandsScope": "global"`,
+  discord-mel registers them once for the whole application when the bot is ready, so they are also available in
+  guilds joined later. `setContexts(InteractionContextType.Guild)` hides `/autothread` in DMs.
+  Without `commandsScope`, discord-mel registers them in each guild instead, which updates them instantly and
+  suits development with a test guild.
 - `guildOnly` and `permissions` are checked by discord-mel before running the command; the
   `/autothread` command also requires Manage Channels on Discord's side (`setDefaultMemberPermissions`).
-- `onCommandInteraction()` receives the interaction and routes it to the subcommand.
+- `addSubcommandHandler()` routes each subcommand to a method. Each method returns its reply text, sent as a
+  message only visible to the user.
 
 ### 5. State: [`src/services/watchlist.ts`](src/services/watchlist.ts)
 
 discord-mel keeps a JSON state for the bot: `bot.state.db` reads it, and `bot.state.setState()` changes it and
-saves it to `stateFile`. A backup of the previous state is kept next to it at each start.
-The watchlist service stores each guild's watched channels there, so changes made with `/autothread` survive restarts:
+saves it to `stateFile`. At each start, a backup of the previous state is kept next to it (`state.json.bak`,
+`state.json.bak.1`…): `stateBackups` keeps the last five.
+
+The watchlist is a discord-mel service (`AbstractService`), loaded once in the bootstrap. The listeners and the
+command get it with `bot.services.require(Watchlist)`, typed by its class. It stores each guild's watched channels
+in the state, so changes made with `/autothread` survive restarts. Like the config, the shape of the state is
+declared on discord-mel's `IBaseDB` interface in [`src/types.ts`](src/types.ts):
 
 ```json
 {
@@ -133,10 +150,16 @@ The watchlist service stores each guild's watched channels there, so changes mad
 }
 ```
 
-The rules live in [`src/services/`](src/services/) and are tested without Discord:
+The rules live in [`src/services/`](src/services/):
 [`threadName.ts`](src/services/threadName.ts) renders thread names (a pure function),
 [`watchlist.ts`](src/services/watchlist.ts) manages the state, and
 [`permissions.ts`](src/services/permissions.ts) lists the permissions the bot is missing.
+
+### 6. Tests: [`test/`](test/)
+
+The tests run without Discord. [`test/helpers.ts`](test/helpers.ts) creates a real discord-mel bot without
+config file (`configFile: null`) and without logging in, with the watchlist service loaded and its state in memory.
+The listeners and the command are called directly with mocked discord.js messages and interactions.
 
 
 ## Reference
@@ -189,8 +212,11 @@ pnpm test
 With Docker, `docker compose watch` builds a development image and restarts the bot when `src/` changes
 ([`compose.override.yaml`](compose.override.yaml)). The state is kept in the `state` volume.
 
-The bot requires discord-mel 1.9.0 or later, which includes the framework fixes listed in
-[FRAMEWORK_GAPS.md](FRAMEWORK_GAPS.md).
+The bot uses a build of discord-mel with framework changes not yet released, in [`vendor/`](vendor/).
+
+Guild commands registered by an older version of the bot stay in Discord next to the global one, so
+`/autothread` shows twice in those guilds. Remove them with the Discord API:
+`PUT /applications/{id}/guilds/{guild}/commands` with an empty list.
 
 ### Manual checklist
 
@@ -210,3 +236,5 @@ Run it against a test guild before a release:
       threads `Author — YYYY-MM-DD`.
 - [ ] Delete a watched channel: it disappears from `/autothread list`.
 - [ ] `/autothread remove`, then post a message: no thread.
+- [ ] Add the bot to another server: `/autothread` is available there without restarting, and not in DMs.
+- [ ] Stop the bot (`docker compose stop` or Ctrl+C): it exits at once, and the state is kept.
