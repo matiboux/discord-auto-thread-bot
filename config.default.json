@@ -1,6 +1,7 @@
 {
   "token": "${DISCORD_TOKEN}",
   "stateFile": "data/state.json",
+  "stateBackups": 5,
   "logLevel": "INFO",
   "commandsScope": "global",
   "global": {
