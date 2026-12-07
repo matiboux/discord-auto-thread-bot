@@ -17,9 +17,10 @@ function fakeChannel(id: string, type: Discord.ChannelType = ChannelType.GuildTe
 	}
 }
 
-const channels = new Map([
+const channels = new Map<string, ReturnType<typeof fakeChannel> & { defaultAutoArchiveDuration?: number }>([
 	['c1', fakeChannel('c1')],
 	['c2', fakeChannel('c2', ChannelType.GuildText, [])],
+	['c3', { ...fakeChannel('c3'), defaultAutoArchiveDuration: 10080 }],
 ])
 
 /** A mocked chat input interaction in guild g1 */
@@ -89,6 +90,16 @@ describe('AutothreadCommand', () => {
 		await run(command, 'add', { channel: channels.get('c1'), template: '{content}', greeting: 'Hi' })
 		await run(command, 'add', { channel: channels.get('c1'), template: '-', greeting: '-' })
 		expect(bot.services.require(Watchlist).get('g1', 'c1')).toMatchObject({ nameTemplate: '{author} · {content}', autoArchiveDuration: 4320, greeting: null })
+	})
+
+	it('uses the channel archive setting unless a duration is chosen', async () => {
+		const withoutDefaults = new AutothreadCommand('AutothreadCommand', testBot())
+		expect(await run(withoutDefaults, 'add', { channel: channels.get('c1') })).toContain('archived after the channel setting')
+		expect(await run(withoutDefaults, 'add', { channel: channels.get('c3') })).toContain('archived after 1 week (channel setting)')
+
+		await run(command, 'add', { channel: channels.get('c1'), archive: 60 })
+		expect(await run(command, 'add', { channel: channels.get('c1'), archive: 0 })).toContain('archived after the channel setting')
+		expect(bot.services.require(Watchlist).get('g1', 'c1')?.autoArchiveDuration).toBeNull()
 	})
 
 	it.each([

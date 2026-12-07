@@ -52,6 +52,13 @@ describe('MessageCreateListener', () => {
 		expect(thread.send).not.toHaveBeenCalled()
 	})
 
+	it('leaves the archive duration to the channel setting by default', async () => {
+		await bot.services.require(Watchlist).add('g1', 'c1', { autoArchiveDuration: null })
+		const { message, startThread } = fakeMessage()
+		await listener.onMessageCreate(message)
+		expect(startThread).toHaveBeenCalledWith({ name: 'Ada · How do I deploy?', autoArchiveDuration: undefined })
+	})
+
 	it('posts the greeting in the new thread when configured', async () => {
 		await bot.services.require(Watchlist).add('g1', 'c1', { greeting: 'Welcome!' })
 		const { message, thread } = fakeMessage()

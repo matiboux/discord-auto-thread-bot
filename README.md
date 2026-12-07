@@ -77,7 +77,7 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
   "global": { "messageCommands": false },
   "defaults": {
     "nameTemplate": "{author} · {content}",
-    "autoArchiveDuration": 1440,
+    "autoArchiveDuration": null,
     "greeting": null
   },
   "bootstrapChannels": {}
@@ -149,7 +149,7 @@ declared on discord-mel's `IBaseDB` interface in [`src/types.ts`](src/types.ts):
   "guilds": {
     "<guildId>": {
       "channels": {
-        "<channelId>": { "nameTemplate": "{author} · {content}", "autoArchiveDuration": 1440, "greeting": null, "ignoreRoles": [] }
+        "<channelId>": { "nameTemplate": "{author} · {content}", "autoArchiveDuration": null, "greeting": null, "ignoreRoles": [], "mediaOnly": false }
       }
     }
   }
@@ -176,7 +176,7 @@ All commands require the Manage Channels permission, and their replies are only 
 
 | Command | Effect |
 | --- | --- |
-| `/autothread add <channel> [template] [archive] [greeting] [media-only]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it. |
+| `/autothread add <channel> [template] [archive] [greeting] [media-only]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it, and **Channel setting** as archive. |
 | `/autothread remove <channel>` | Stop watching a channel. Only watched channels are suggested, including deleted ones. |
 | `/autothread list` | Show watched channels and their options, flagging missing permissions |
 | `/autothread preview <channel> <text>` | Show the thread name a message with this text would get |
@@ -188,7 +188,7 @@ Only text and announcement channels can be watched: forum channels and threads a
 | Option | Values | Default |
 | --- | --- | --- |
 | `nameTemplate` | Text with `{author}`, `{content}`, `{date}` and `{channel}` | `{author} · {content}` |
-| `autoArchiveDuration` | 60, 1440, 4320 or 10080 minutes | 1440 |
+| `autoArchiveDuration` | 60, 1440, 4320 or 10080 minutes, or `null` for the channel's **Hide After Inactivity** setting | `null` |
 | `greeting` | Message posted in each new thread, or `null` | `null` |
 | `ignoreRoles` | Role IDs whose members' messages get no thread | `[]` |
 | `mediaOnly` | Only open threads under messages with an image, a video or a GIF, with or without text | `false` |

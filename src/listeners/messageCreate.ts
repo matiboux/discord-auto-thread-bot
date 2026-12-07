@@ -54,7 +54,8 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 		// so the thread is created (and greeted) with discord.js's own API.
 		let thread: Discord.AnyThreadChannel
 		try {
-			thread = await message.startThread({ name, autoArchiveDuration: options.autoArchiveDuration })
+			// Without a duration, discord.js uses the channel's "Hide After Inactivity" setting
+			thread = await message.startThread({ name, autoArchiveDuration: options.autoArchiveDuration ?? undefined })
 		} catch (error) {
 			if (error instanceof Discord.DiscordAPIError) {
 				// Someone else (a user or another bot) created a thread at the same moment

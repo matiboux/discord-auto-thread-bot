@@ -5,7 +5,8 @@ export type ArchiveDuration = (typeof ARCHIVE_DURATIONS)[number]
 /** Options of a watched channel */
 export interface ChannelOptions {
 	nameTemplate: string
-	autoArchiveDuration: ArchiveDuration
+	/** Inactivity before Discord hides the thread, null to use the channel's setting */
+	autoArchiveDuration: ArchiveDuration | null
 	greeting: string | null
 	ignoreRoles: string[]
 	/** Only open threads under messages with an image or a video */

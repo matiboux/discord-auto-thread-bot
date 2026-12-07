@@ -10,6 +10,8 @@ const { ChannelType, GatewayIntentBits, InteractionContextType, MessageFlags, Pe
 const SUPPORTED_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement] as const
 const ARCHIVE_LABELS: Record<ArchiveDuration, string> = { 60: '1 hour', 1440: '1 day', 4320: '3 days', 10080: '1 week' }
 const RESET = '-'
+/** Value of the archive choice that uses the channel's setting */
+const CHANNEL_SETTING = 0
 /** Discord shows at most 25 autocomplete choices */
 const MAX_CHOICES = 25
 
@@ -42,7 +44,10 @@ export default class AutothreadCommand extends AbstractCommand {
 					.addStringOption(option => option.setName('template').setMaxLength(100)
 						.setDescription(`Thread name with {author} {content} {date} {channel} ("${RESET}" for the default)`))
 					.addIntegerOption(option => option.setName('archive').setDescription('Hide threads after this inactivity')
-						.addChoices(...Object.entries(ARCHIVE_LABELS).map(([value, name]) => ({ name, value: Number(value) }))))
+						.addChoices(
+							{ name: 'Channel setting', value: CHANNEL_SETTING },
+							...Object.entries(ARCHIVE_LABELS).map(([value, name]) => ({ name, value: Number(value) })),
+						))
 					.addStringOption(option => option.setName('greeting').setMaxLength(2000)
 						.setDescription(`Message posted in each new thread ("${RESET}" for none)`))
 					.addBooleanOption(option => option.setName('media-only')
@@ -79,9 +84,10 @@ export default class AutothreadCommand extends AbstractCommand {
 		const watchlist = this.bot.services.require(Watchlist)
 		const template = interaction.options.getString('template')
 		const greeting = interaction.options.getString('greeting')
+		const archive = interaction.options.getInteger('archive')
 		const options = await watchlist.add(interaction.guildId, channel.id, {
 			nameTemplate: template === RESET ? watchlist.defaults.nameTemplate : (template ?? undefined),
-			autoArchiveDuration: (interaction.options.getInteger('archive') as ArchiveDuration | null) ?? undefined,
+			autoArchiveDuration: archive === CHANNEL_SETTING ? null : ((archive as ArchiveDuration | null) ?? undefined),
 			greeting: greeting === RESET ? null : (greeting ?? undefined),
 			mediaOnly: interaction.options.getBoolean('media-only') ?? undefined,
 		})
@@ -156,8 +162,13 @@ function describe(channelId: string, options: ChannelOptions, guild: Discord.Gui
 				: ''
 
 	const greeting = options.greeting ? `greeting “${options.greeting.slice(0, 50)}”` : 'no greeting'
+	const archive = options.autoArchiveDuration !== null
+		? ARCHIVE_LABELS[options.autoArchiveDuration]
+		: channel && 'defaultAutoArchiveDuration' in channel && channel.defaultAutoArchiveDuration
+			? `${ARCHIVE_LABELS[channel.defaultAutoArchiveDuration as ArchiveDuration]} (channel setting)`
+			: 'the channel setting'
 	const media = options.mediaOnly ? ', media only' : ''
-	return `- <#${channelId}>: \`${options.nameTemplate}\`, archived after ${ARCHIVE_LABELS[options.autoArchiveDuration]}, ${greeting}${media}${warning}`
+	return `- <#${channelId}>: \`${options.nameTemplate}\`, archived after ${archive}, ${greeting}${media}${warning}`
 }
 
 /** Name of a watched channel in autocomplete choices, which are limited to 100 characters */

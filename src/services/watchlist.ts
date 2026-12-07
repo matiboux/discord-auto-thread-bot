@@ -1,11 +1,11 @@
 import { AbstractService, type Mel } from 'discord-mel'
 
-import { ARCHIVE_DURATIONS, type ChannelOptions } from '../types.js'
+import { ARCHIVE_DURATIONS, type ArchiveDuration, type ChannelOptions } from '../types.js'
 import { DEFAULT_TEMPLATE } from './threadName.js'
 
 export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
 	nameTemplate: DEFAULT_TEMPLATE,
-	autoArchiveDuration: 1440,
+	autoArchiveDuration: null,
 	greeting: null,
 	ignoreRoles: [],
 	mediaOnly: false,
@@ -97,8 +97,9 @@ function normalize(options: Partial<ChannelOptions>, base: ChannelOptions): Chan
 
 	return {
 		nameTemplate: pick('nameTemplate', value => typeof value === 'string' && value.trim() !== ''),
-		autoArchiveDuration: pick('autoArchiveDuration', value =>
-			ARCHIVE_DURATIONS.includes(value as ChannelOptions['autoArchiveDuration']),
+		autoArchiveDuration: pick(
+			'autoArchiveDuration',
+			value => value === null || ARCHIVE_DURATIONS.includes(value as ArchiveDuration),
 		),
 		greeting: pick('greeting', value => value === null || (typeof value === 'string' && value.trim() !== '')),
 		ignoreRoles: [...pick('ignoreRoles', value => Array.isArray(value))],

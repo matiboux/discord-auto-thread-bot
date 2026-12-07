@@ -48,6 +48,12 @@ describe('Watchlist', () => {
 		expect((await watchlist.add('g1', 'c1', { greeting: null })).greeting).toBeNull()
 	})
 
+	it('keeps the channel archive setting by default', async () => {
+		expect((await watchlist.add('g1', 'c1')).autoArchiveDuration).toBeNull()
+		expect((await watchlist.add('g1', 'c1', { autoArchiveDuration: 60 })).autoArchiveDuration).toBe(60)
+		expect((await watchlist.add('g1', 'c1', { autoArchiveDuration: null })).autoArchiveDuration).toBeNull()
+	})
+
 	it('ignores invalid options', async () => {
 		const options = await watchlist.add('g1', 'c1', {
 			nameTemplate: '  ',

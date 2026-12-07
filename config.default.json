@@ -9,7 +9,7 @@
   },
   "defaults": {
     "nameTemplate": "{author} · {content}",
-    "autoArchiveDuration": 1440,
+    "autoArchiveDuration": null,
     "greeting": null
   },
   "bootstrapChannels": {}
