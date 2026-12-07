@@ -43,7 +43,7 @@ You need a Discord account and a test server where you can add bots. Then either
    pnpm start
    ```
 
-4. **Watch a channel**: in your server, run `/autothread add channel:#some-channel`, then post a message there.
+4. **Watch a channel**: in your server, run `/autothread add` in the channel to watch, then post a message there.
    A thread opens under it.
 
 
@@ -173,13 +173,14 @@ The listeners and the command are called directly with mocked discord.js message
 ### Slash commands
 
 All commands require the Manage Channels permission, and their replies are only visible to you.
+Without a `channel` option, they apply to the channel where the command is run.
 
 | Command | Effect |
 | --- | --- |
-| `/autothread add <channel> [template] [archive] [greeting] [media-only]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it, and **Channel setting** as archive. |
-| `/autothread remove <channel>` | Stop watching a channel. Only watched channels are suggested, including deleted ones. |
+| `/autothread add [channel] [template] [archive] [greeting] [media-only]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it, and **Channel setting** as archive. |
+| `/autothread remove [channel]` | Stop watching a channel. Only watched channels are suggested, including deleted ones. |
 | `/autothread list` | Show watched channels and their options, flagging missing permissions |
-| `/autothread preview <channel> <text>` | Show the thread name a message with this text would get |
+| `/autothread preview <text> [channel]` | Show the thread name a message with this text would get |
 
 Only text and announcement channels can be watched: forum channels and threads are rejected.
 

@@ -12,6 +12,8 @@ const ARCHIVE_LABELS: Record<ArchiveDuration, string> = { 60: '1 hour', 1440: '1
 const RESET = '-'
 /** Value of the archive choice that uses the channel's setting */
 const CHANNEL_SETTING = 0
+/** Reply when no channel is given and the current one is not in the bot's cache */
+const NO_CHANNEL = 'This channel is not available to the bot: pick one with the `channel` option.'
 /** Discord shows at most 25 autocomplete choices */
 const MAX_CHOICES = 25
 
@@ -31,8 +33,9 @@ export default class AutothreadCommand extends AbstractCommand {
 
 		// discord-mel registers this slash command globally (commandsScope in the config):
 		// it is available in every guild, including the ones joined later, but not in DMs
+		// Channel options are optional: the command applies to the channel it is run in by default
 		const channel = (option: Discord.SlashCommandChannelOption) =>
-			option.setName('channel').setDescription('Channel').setRequired(true)
+			option.setName('channel').setDescription('Channel, this one by default')
 		this.applicationCommands.add(
 			new Discord.SlashCommandBuilder()
 				.setName(this.name)
@@ -54,12 +57,13 @@ export default class AutothreadCommand extends AbstractCommand {
 						.setDescription('Only open threads under messages with an image or a video')))
 				// Autocompleted from the watched channels: channel options cannot be autocompleted or filtered
 				.addSubcommand(sub => sub.setName('remove').setDescription('Stop watching a channel')
-					.addStringOption(option => option.setName('channel').setDescription('Watched channel')
-						.setRequired(true).setAutocomplete(true)))
+					.addStringOption(option => option.setName('channel').setDescription('Watched channel, this one by default')
+						.setAutocomplete(true)))
 				.addSubcommand(sub => sub.setName('list').setDescription('Show watched channels and their options'))
 				.addSubcommand(sub => sub.setName('preview').setDescription('Show the thread name a message would get')
-					.addChannelOption(channel)
-					.addStringOption(option => option.setName('text').setDescription('Message text').setRequired(true))),
+					// Discord requires required options before optional ones
+					.addStringOption(option => option.setName('text').setDescription('Message text').setRequired(true))
+					.addChannelOption(channel)),
 		)
 
 		// discord-mel routes each subcommand to its handler. The command is guildOnly,
@@ -76,7 +80,8 @@ export default class AutothreadCommand extends AbstractCommand {
 	}
 
 	private async add(interaction: CachedChatInput): Promise<string> {
-		const channel = interaction.options.getChannel('channel', true)
+		const channel = interaction.options.getChannel('channel') ?? interaction.channel
+		if (!channel) return NO_CHANNEL
 		if (!SUPPORTED_CHANNEL_TYPES.some(type => type === channel.type)) {
 			return `${channel} is not supported: only text and announcement channels can be watched.`
 		}
@@ -115,11 +120,11 @@ export default class AutothreadCommand extends AbstractCommand {
 
 	private async remove(interaction: CachedChatInput): Promise<string> {
 		// The value is a channel ID when picked from the suggestions, else the typed text
-		const value = interaction.options.getString('channel', true).trim()
+		const value = interaction.options.getString('channel')?.trim() || `<#${interaction.channelId}>`
 		const watchlist = this.bot.services.require(Watchlist)
 		const channelId = resolveWatchedChannel(value, watchlist.list(interaction.guildId).map(([id]) => id), interaction.guild)
 		if (!channelId) {
-			return `\`${value}\` is not a watched channel. Pick one from the suggestions, or see \`/autothread list\`.`
+			return `${value.startsWith('<#') ? value : `\`${value}\``} is not a watched channel. Pick one from the suggestions, or see \`/autothread list\`.`
 		}
 
 		await watchlist.remove(interaction.guildId, channelId)
@@ -135,7 +140,8 @@ export default class AutothreadCommand extends AbstractCommand {
 	}
 
 	private async preview(interaction: CachedChatInput): Promise<string> {
-		const channel = interaction.options.getChannel('channel', true)
+		const channel = interaction.options.getChannel('channel') ?? interaction.channel
+		if (!channel) return NO_CHANNEL
 		const watchlist = this.bot.services.require(Watchlist)
 		const options = watchlist.get(interaction.guildId, channel.id) ?? watchlist.defaults
 		const name = renderThreadName(options.nameTemplate, {

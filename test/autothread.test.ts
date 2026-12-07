@@ -26,10 +26,14 @@ const channels = new Map<string, ReturnType<typeof fakeChannel> & { defaultAutoA
 /** A mocked chat input interaction in guild g1 */
 function fakeInteraction(subcommand: string, values: Record<string, unknown> = {}) {
 	const reply = vi.fn(async () => ({}))
+	// Run from channel c1, unless the test sets `here` (null for a channel the bot cannot see)
+	const here = 'here' in values ? values.here : channels.get('c1')
 	const interaction = {
 		isChatInputCommand: () => true,
 		inCachedGuild: () => true,
 		guildId: 'g1',
+		channelId: (here as { id: string } | null)?.id ?? 'hidden',
+		channel: here,
 		guild: { channels: { cache: channels }, members: { me: { id: 'bot' } } },
 		member: { displayName: 'Ada' },
 		options: {
@@ -77,7 +81,12 @@ describe('AutothreadCommand', () => {
 	it('declares the slash command with its subcommands', () => {
 		const [json] = [...command.applicationCommands].map(builder => builder.toJSON())
 		expect(json).toMatchObject({ name: 'autothread', default_member_permissions: String(PermissionFlagsBits.ManageChannels), contexts: [Discord.InteractionContextType.Guild] })
-		expect((json as { options: { name: string }[] }).options.map(option => option.name)).toEqual(['add', 'remove', 'list', 'preview'])
+		const subcommands = (json as { options: { name: string; options?: { name: string; required?: boolean }[] }[] }).options
+		expect(subcommands.map(option => option.name)).toEqual(['add', 'remove', 'list', 'preview'])
+		// Channels default to the current one
+		for (const subcommand of subcommands) {
+			expect(subcommand.options?.find(option => option.name === 'channel')?.required ?? false).toBe(false)
+		}
 	})
 
 	it('adds a channel with the given options', async () => {
@@ -146,6 +155,24 @@ describe('AutothreadCommand', () => {
 		const commandWithoutIntent = new AutothreadCommand('AutothreadCommand', botWithoutIntent)
 		const content = await run(commandWithoutIntent, 'add', { channel: channels.get('c1'), 'media-only': true })
 		expect(content).toContain('media only needs the Message Content intent')
+	})
+
+	it('applies to the current channel when no channel is given', async () => {
+		expect(await run(command, 'add')).toContain('Watching <#c1>')
+		expect(bot.services.require(Watchlist).get('g1', 'c1')).toBeDefined()
+		expect(await run(command, 'preview', { text: 'Hello' })).toBe('A message in <#c1> would get the thread:\n> Ada · Hello')
+		expect(await run(command, 'remove')).toBe('No longer watching <#c1>.')
+		expect(await run(command, 'remove')).toBe('<#c1> is not a watched channel. Pick one from the suggestions, or see `/autothread list`.')
+	})
+
+	it('asks for a channel when the current one is not available', async () => {
+		expect(await run(command, 'add', { here: null })).toContain('pick one with the `channel` option')
+		expect(await run(command, 'preview', { here: null, text: 'Hello' })).toContain('pick one with the `channel` option')
+		expect(bot.services.require(Watchlist).list('g1')).toEqual([])
+	})
+
+	it('rejects the current channel when it is a thread', async () => {
+		expect(await run(command, 'add', { here: fakeChannel('t1', ChannelType.PublicThread) })).toContain('not supported')
 	})
 
 	it('suggests only the watched channels when removing', async () => {
