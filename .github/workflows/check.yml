@@ -5,12 +5,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # Run before publishing the Docker image (docker.yml)
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # When called, github.workflow is the caller's: keep a group distinct from the caller's own
+  group: ${{ github.workflow }}-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
