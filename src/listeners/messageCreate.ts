@@ -19,7 +19,7 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 		// Message Content is privileged: discord-mel drops it at login if the application lacks it
 		if (!this.mel.client.options.intents.has(GatewayIntentBits.MessageContent)) {
 			this.mel.logger.warn(
-				'Message Content intent is not enabled: thread names will use the "{author} — {date}" fallback.',
+				'Message Content intent is not enabled: thread names will use the "{author} · {date}" fallback.',
 				'AutoThread',
 			)
 		}

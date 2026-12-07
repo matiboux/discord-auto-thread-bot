@@ -13,7 +13,7 @@ You need a Discord account and a test server where you can add bots. Then either
 1. **Create the bot.** In the [Discord developer portal](https://discord.com/developers/applications),
    create an application, then in **Bot**:
    - Copy the token (**Reset Token**).
-   - Optionally enable **Message Content Intent**. Without it, threads are named `{author} — {date}`
+   - Optionally enable **Message Content Intent**. Without it, threads are named `{author} · {date}`
      instead of using the message text.
 
 2. **Invite it** to your test server. In **OAuth2 → OAuth2 URL Generator**, select:
@@ -76,7 +76,7 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
   "commandsScope": "global",
   "global": { "messageCommands": false },
   "defaults": {
-    "nameTemplate": "{author} — {content}",
+    "nameTemplate": "{author} · {content}",
     "autoArchiveDuration": 1440,
     "greeting": null
   },
@@ -147,7 +147,7 @@ declared on discord-mel's `IBaseDB` interface in [`src/types.ts`](src/types.ts):
   "guilds": {
     "<guildId>": {
       "channels": {
-        "<channelId>": { "nameTemplate": "{author} — {content}", "autoArchiveDuration": 1440, "greeting": null, "ignoreRoles": [] }
+        "<channelId>": { "nameTemplate": "{author} · {content}", "autoArchiveDuration": 1440, "greeting": null, "ignoreRoles": [] }
       }
     }
   }
@@ -185,13 +185,13 @@ Only text and announcement channels can be watched: forum channels and threads a
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `nameTemplate` | Text with `{author}`, `{content}`, `{date}` and `{channel}` | `{author} — {content}` |
+| `nameTemplate` | Text with `{author}`, `{content}`, `{date}` and `{channel}` | `{author} · {content}` |
 | `autoArchiveDuration` | 60, 1440, 4320 or 10080 minutes | 1440 |
 | `greeting` | Message posted in each new thread, or `null` | `null` |
 | `ignoreRoles` | Role IDs whose members' messages get no thread | `[]` |
 
 `{content}` is the first line of the message, without markdown and mentions. When it is empty (for example, a
-message with only an attachment, or without the Message Content intent), the name is `{author} — {date}`.
+message with only an attachment, or without the Message Content intent), the name is `{author} · {date}`.
 Names are cut to Discord's limit of 100 characters.
 
 `ignoreRoles` has no command option: set it in `defaults` in the config, or in the state file while the bot is stopped.
@@ -226,8 +226,8 @@ Guild commands registered by an older version of the bot stay in Discord next to
 
 Run it against a test guild before a release:
 
-- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author — message` opens within 2 seconds.
-- [ ] Post a message with only an attachment: the thread is named `Author — YYYY-MM-DD`.
+- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author · message` opens within 2 seconds.
+- [ ] Post a message with only an attachment: the thread is named `Author · YYYY-MM-DD`.
 - [ ] A message from another bot or a webhook gets no thread.
 - [ ] Open a thread on a message by hand before the bot: no error is logged.
 - [ ] `/autothread add` with a greeting: the greeting is posted in new threads.
@@ -237,7 +237,7 @@ Run it against a test guild before a release:
       guild and channel IDs is logged, and `/autothread list` flags the channel.
 - [ ] Restart the bot: `/autothread list` shows the same channels.
 - [ ] Disable the Message Content intent in the portal and restart: the bot starts, logs a warning, and names
-      threads `Author — YYYY-MM-DD`.
+      threads `Author · YYYY-MM-DD`.
 - [ ] Delete a watched channel: it disappears from `/autothread list`.
 - [ ] `/autothread remove`, then post a message: no thread.
 - [ ] Add the bot to another server: `/autothread` is available there without restarting, and not in DMs.

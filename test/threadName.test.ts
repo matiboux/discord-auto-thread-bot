@@ -18,7 +18,7 @@ const fields = (overrides: Partial<ThreadNameFields> = {}): ThreadNameFields => 
 
 describe('renderThreadName', () => {
 	it('renders the default template', () => {
-		expect(renderThreadName(DEFAULT_TEMPLATE, fields())).toBe('Ada — Hello world')
+		expect(renderThreadName(DEFAULT_TEMPLATE, fields())).toBe('Ada · Hello world')
 	})
 
 	it('replaces every placeholder', () => {
@@ -32,14 +32,14 @@ describe('renderThreadName', () => {
 	})
 
 	it('falls back to author and date when the content is empty', () => {
-		expect(renderThreadName(DEFAULT_TEMPLATE, fields({ content: '' }))).toBe('Ada — 2026-12-01')
-		expect(renderThreadName('Q: {content}', fields({ content: '<@123>' }))).toBe('Ada — 2026-12-01')
+		expect(renderThreadName(DEFAULT_TEMPLATE, fields({ content: '' }))).toBe('Ada · 2026-12-01')
+		expect(renderThreadName('Q: {content}', fields({ content: '<@123>' }))).toBe('Ada · 2026-12-01')
 	})
 
 	it('uses the default template when the template renders to an empty string', () => {
-		expect(renderThreadName('', fields())).toBe('Ada — Hello world')
-		expect(renderThreadName('   ', fields())).toBe('Ada — Hello world')
-		expect(renderThreadName('{channel}', fields({ channel: '' }))).toBe('Ada — Hello world')
+		expect(renderThreadName('', fields())).toBe('Ada · Hello world')
+		expect(renderThreadName('   ', fields())).toBe('Ada · Hello world')
+		expect(renderThreadName('{channel}', fields({ channel: '' }))).toBe('Ada · Hello world')
 	})
 
 	it('truncates to 100 characters with an ellipsis', () => {
@@ -49,8 +49,8 @@ describe('renderThreadName', () => {
 	})
 
 	it('keeps names of exactly 100 characters untouched', () => {
-		const content = 'b'.repeat(MAX_THREAD_NAME_LENGTH - 'Ada — '.length)
-		expect(renderThreadName(DEFAULT_TEMPLATE, fields({ content }))).toBe(`Ada — ${content}`)
+		const content = 'b'.repeat(MAX_THREAD_NAME_LENGTH - 'Ada · '.length)
+		expect(renderThreadName(DEFAULT_TEMPLATE, fields({ content }))).toBe(`Ada · ${content}`)
 	})
 
 	it('does not split characters made of two code units when truncating', () => {

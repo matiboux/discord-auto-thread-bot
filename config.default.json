@@ -8,7 +8,7 @@
     "messageCommands": false
   },
   "defaults": {
-    "nameTemplate": "{author} — {content}",
+    "nameTemplate": "{author} · {content}",
     "autoArchiveDuration": 1440,
     "greeting": null
   },

@@ -73,7 +73,7 @@ describe('AutothreadCommand', () => {
 	it('updates options and resets them with "-"', async () => {
 		await run(command, 'add', { channel: channels.get('c1'), template: '{content}', greeting: 'Hi' })
 		await run(command, 'add', { channel: channels.get('c1'), template: '-', greeting: '-' })
-		expect(bot.services.require(Watchlist).get('g1', 'c1')).toMatchObject({ nameTemplate: '{author} — {content}', autoArchiveDuration: 4320, greeting: null })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')).toMatchObject({ nameTemplate: '{author} · {content}', autoArchiveDuration: 4320, greeting: null })
 	})
 
 	it.each([
@@ -107,6 +107,6 @@ describe('AutothreadCommand', () => {
 	it('previews the thread name of a message', async () => {
 		await bot.services.require(Watchlist).add('g1', 'c1', { nameTemplate: '{channel}: {content}' })
 		expect(await run(command, 'preview', { channel: channels.get('c1'), text: '**Help** <@1>' })).toContain('> channel-c1: Help')
-		expect(await run(command, 'preview', { channel: channels.get('c2'), text: 'Hello' })).toContain('> Ada — Hello')
+		expect(await run(command, 'preview', { channel: channels.get('c2'), text: 'Hello' })).toContain('> Ada · Hello')
 	})
 })

@@ -46,7 +46,7 @@ describe('MessageCreateListener', () => {
 	it('creates a thread named from the template', async () => {
 		const { message, startThread, thread } = fakeMessage()
 		await listener.onMessageCreate(message)
-		expect(startThread).toHaveBeenCalledWith({ name: 'Ada — How do I deploy?', autoArchiveDuration: 60 })
+		expect(startThread).toHaveBeenCalledWith({ name: 'Ada · How do I deploy?', autoArchiveDuration: 60 })
 		expect(thread.send).not.toHaveBeenCalled()
 	})
 
@@ -60,7 +60,7 @@ describe('MessageCreateListener', () => {
 	it('falls back to author and date for messages without content', async () => {
 		const { message, startThread } = fakeMessage({ content: '' })
 		await listener.onMessageCreate(message)
-		expect(startThread).toHaveBeenCalledWith({ name: 'Ada — 2026-12-01', autoArchiveDuration: 60 })
+		expect(startThread).toHaveBeenCalledWith({ name: 'Ada · 2026-12-01', autoArchiveDuration: 60 })
 	})
 
 	describe.each([

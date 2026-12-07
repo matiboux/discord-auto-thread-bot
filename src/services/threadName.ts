@@ -1,5 +1,5 @@
-export const DEFAULT_TEMPLATE = '{author} — {content}'
-export const FALLBACK_TEMPLATE = '{author} — {date}'
+export const DEFAULT_TEMPLATE = '{author} · {content}'
+export const FALLBACK_TEMPLATE = '{author} · {date}'
 
 /** Discord's limit for channel and thread names */
 export const MAX_THREAD_NAME_LENGTH = 100
