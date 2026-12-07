@@ -1,4 +1,4 @@
 # pnpm holds back newly published versions; discord-mel is our own framework,
-# so its latest release is allowed right away (the entry can go once it is older)
+# so its releases are allowed right away
 minimumReleaseAgeExclude:
-  - discord-mel@1.10.0
+  - discord-mel
