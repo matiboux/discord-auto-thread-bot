@@ -37,6 +37,7 @@ function fakeInteraction(subcommand: string, values: Record<string, unknown> = {
 			getChannel: (name: string) => values[name] ?? null,
 			getString: (name: string) => values[name] ?? null,
 			getInteger: (name: string) => values[name] ?? null,
+			getBoolean: (name: string) => values[name] ?? null,
 		},
 		reply,
 	}
@@ -81,7 +82,7 @@ describe('AutothreadCommand', () => {
 	it('adds a channel with the given options', async () => {
 		const content = await run(command, 'add', { channel: channels.get('c1'), template: '{content}', archive: 60, greeting: 'Hi' })
 		expect(content).toContain('Watching <#c1>')
-		expect(bot.services.require(Watchlist).get('g1', 'c1')).toEqual({ nameTemplate: '{content}', autoArchiveDuration: 60, greeting: 'Hi', ignoreRoles: [] })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')).toEqual({ nameTemplate: '{content}', autoArchiveDuration: 60, greeting: 'Hi', ignoreRoles: [], mediaOnly: false })
 	})
 
 	it('updates options and resets them with "-"', async () => {
@@ -115,6 +116,25 @@ describe('AutothreadCommand', () => {
 		await bot.services.require(Watchlist).add('g1', 'c1')
 		expect(await run(command, 'remove', { channel: 'c2' })).toContain('is not a watched channel')
 		expect(bot.services.require(Watchlist).list('g1')).toHaveLength(1)
+	})
+
+	it('watches a channel for media only', async () => {
+		const content = await run(command, 'add', { channel: channels.get('c1'), 'media-only': true })
+		expect(content).toContain(', media only')
+		expect(content).not.toContain('⚠️')
+		expect(bot.services.require(Watchlist).get('g1', 'c1')?.mediaOnly).toBe(true)
+
+		await run(command, 'add', { channel: channels.get('c1'), greeting: 'Hi' })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')?.mediaOnly).toBe(true)
+		await run(command, 'add', { channel: channels.get('c1'), 'media-only': false })
+		expect(bot.services.require(Watchlist).get('g1', 'c1')?.mediaOnly).toBe(false)
+	})
+
+	it('flags media-only channels without the Message Content intent', async () => {
+		const botWithoutIntent = testBot({}, { intents: [] })
+		const commandWithoutIntent = new AutothreadCommand('AutothreadCommand', botWithoutIntent)
+		const content = await run(commandWithoutIntent, 'add', { channel: channels.get('c1'), 'media-only': true })
+		expect(content).toContain('media only needs the Message Content intent')
 	})
 
 	it('suggests only the watched channels when removing', async () => {

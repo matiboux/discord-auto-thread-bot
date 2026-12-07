@@ -5,7 +5,7 @@ import { renderThreadName } from '../services/threadName.js'
 import { Watchlist } from '../services/watchlist.js'
 import type { ArchiveDuration, ChannelOptions } from '../types.js'
 
-const { ChannelType, InteractionContextType, MessageFlags, PermissionFlagsBits } = Discord
+const { ChannelType, GatewayIntentBits, InteractionContextType, MessageFlags, PermissionFlagsBits } = Discord
 
 const SUPPORTED_CHANNEL_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement] as const
 const ARCHIVE_LABELS: Record<ArchiveDuration, string> = { 60: '1 hour', 1440: '1 day', 4320: '3 days', 10080: '1 week' }
@@ -44,7 +44,9 @@ export default class AutothreadCommand extends AbstractCommand {
 					.addIntegerOption(option => option.setName('archive').setDescription('Hide threads after this inactivity')
 						.addChoices(...Object.entries(ARCHIVE_LABELS).map(([value, name]) => ({ name, value: Number(value) }))))
 					.addStringOption(option => option.setName('greeting').setMaxLength(2000)
-						.setDescription(`Message posted in each new thread ("${RESET}" for none)`)))
+						.setDescription(`Message posted in each new thread ("${RESET}" for none)`))
+					.addBooleanOption(option => option.setName('media-only')
+						.setDescription('Only open threads under messages with an image or a video')))
 				// Autocompleted from the watched channels: channel options cannot be autocompleted or filtered
 				.addSubcommand(sub => sub.setName('remove').setDescription('Stop watching a channel')
 					.addStringOption(option => option.setName('channel').setDescription('Watched channel')
@@ -81,9 +83,15 @@ export default class AutothreadCommand extends AbstractCommand {
 			nameTemplate: template === RESET ? watchlist.defaults.nameTemplate : (template ?? undefined),
 			autoArchiveDuration: (interaction.options.getInteger('archive') as ArchiveDuration | null) ?? undefined,
 			greeting: greeting === RESET ? null : (greeting ?? undefined),
+			mediaOnly: interaction.options.getBoolean('media-only') ?? undefined,
 		})
 
-		return `Watching ${channel}.\n${describe(channel.id, options, interaction.guild)}`
+		return `Watching ${channel}.\n${describe(channel.id, options, interaction.guild, this.hasMessageContent())}`
+	}
+
+	/** Without the Message Content intent, the bot does not see the attachments of messages */
+	private hasMessageContent(): boolean {
+		return this.bot.client.options.intents.has(GatewayIntentBits.MessageContent)
 	}
 
 	/** Suggests the watched channels of the guild for /autothread remove, filtered by the typed text */
@@ -117,7 +125,7 @@ export default class AutothreadCommand extends AbstractCommand {
 		if (channels.length === 0) {
 			return 'No channel is watched yet. Use `/autothread add` to watch one.'
 		}
-		return channels.map(([channelId, options]) => describe(channelId, options, interaction.guild)).join('\n')
+		return channels.map(([channelId, options]) => describe(channelId, options, interaction.guild, this.hasMessageContent())).join('\n')
 	}
 
 	private async preview(interaction: CachedChatInput): Promise<string> {
@@ -134,8 +142,8 @@ export default class AutothreadCommand extends AbstractCommand {
 	}
 }
 
-/** One line per watched channel, flagging the ones where the bot lacks permissions */
-function describe(channelId: string, options: ChannelOptions, guild: Discord.Guild): string {
+/** One line per watched channel, flagging the ones where the bot cannot open threads */
+function describe(channelId: string, options: ChannelOptions, guild: Discord.Guild, hasMessageContent: boolean): string {
 	const channel = guild.channels.cache.get(channelId)
 	const me = guild.members.me
 	const missing = channel && me ? missingPermissions(channel.permissionsFor(me), options.greeting !== null) : []
@@ -143,10 +151,13 @@ function describe(channelId: string, options: ChannelOptions, guild: Discord.Gui
 		? ' ⚠️ channel not found'
 		: missing.length > 0
 			? ` ⚠️ missing permissions: ${missing.join(', ')}`
-			: ''
+			: options.mediaOnly && !hasMessageContent
+				? ' ⚠️ media only needs the Message Content intent: no threads are opened'
+				: ''
 
 	const greeting = options.greeting ? `greeting “${options.greeting.slice(0, 50)}”` : 'no greeting'
-	return `- <#${channelId}>: \`${options.nameTemplate}\`, archived after ${ARCHIVE_LABELS[options.autoArchiveDuration]}, ${greeting}${warning}`
+	const media = options.mediaOnly ? ', media only' : ''
+	return `- <#${channelId}>: \`${options.nameTemplate}\`, archived after ${ARCHIVE_LABELS[options.autoArchiveDuration]}, ${greeting}${media}${warning}`
 }
 
 /** Name of a watched channel in autocomplete choices, which are limited to 100 characters */

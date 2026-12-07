@@ -14,7 +14,7 @@ You need a Discord account and a test server where you can add bots. Then either
    create an application, then in **Bot**:
    - Copy the token (**Reset Token**).
    - Optionally enable **Message Content Intent**. Without it, threads are named `{author} · {date}`
-     instead of using the message text.
+     instead of using the message text, and media-only channels get no threads.
 
 2. **Invite it** to your test server. In **OAuth2 → OAuth2 URL Generator**, select:
    - Scopes: `bot` and `applications.commands`.
@@ -176,7 +176,7 @@ All commands require the Manage Channels permission, and their replies are only 
 
 | Command | Effect |
 | --- | --- |
-| `/autothread add <channel> [template] [archive] [greeting]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it. |
+| `/autothread add <channel> [template] [archive] [greeting] [media-only]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it. |
 | `/autothread remove <channel>` | Stop watching a channel. Only watched channels are suggested, including deleted ones. |
 | `/autothread list` | Show watched channels and their options, flagging missing permissions |
 | `/autothread preview <channel> <text>` | Show the thread name a message with this text would get |
@@ -191,10 +191,14 @@ Only text and announcement channels can be watched: forum channels and threads a
 | `autoArchiveDuration` | 60, 1440, 4320 or 10080 minutes | 1440 |
 | `greeting` | Message posted in each new thread, or `null` | `null` |
 | `ignoreRoles` | Role IDs whose members' messages get no thread | `[]` |
+| `mediaOnly` | Only open threads under messages with an image, a video or a GIF, with or without text | `false` |
 
 `{content}` is the first line of the message, without markdown and mentions. When it is empty (for example, a
 message with only an attachment, or without the Message Content intent), the name is `{author} · {date}`.
 Names are cut to Discord's limit of 100 characters.
+
+`mediaOnly` needs the Message Content intent: without it, Discord does not send attachments to the bot either,
+so media-only channels get no threads (`/autothread list` flags them).
 
 `ignoreRoles` has no command option: set it in `defaults` in the config, or in the state file while the bot is stopped.
 
@@ -233,6 +237,7 @@ Run it against a test guild before a release:
 - [ ] A message from another bot or a webhook gets no thread.
 - [ ] Open a thread on a message by hand before the bot: no error is logged.
 - [ ] `/autothread add` with a greeting: the greeting is posted in new threads.
+- [ ] `/autothread add` with `media-only:True`: a photo without text gets a thread named `Author · YYYY-MM-DD`, a text-only message gets none.
 - [ ] `/autothread add` on a forum channel is rejected.
 - [ ] `/autothread preview` shows the expected name.
 - [ ] Remove Create Public Threads from the bot in a watched channel: messages are skipped, a warning with the

@@ -87,6 +87,19 @@ describe('Watchlist', () => {
 		expect(watchlist.list('g2').map(([channelId]) => channelId)).toEqual(['c3', 'c4'])
 	})
 
+	it('gives built-in defaults to options missing from channels stored by older versions', async () => {
+		await watchlist.add('g1', 'c1')
+		const stateFile = path.join(dir, 'data', 'state.json')
+		const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'))
+		delete state.guilds.g1.channels.c1.mediaOnly
+		fs.writeFileSync(stateFile, JSON.stringify(state))
+
+		const restarted = start({ defaults: { mediaOnly: true } })
+		expect(restarted.get('g1', 'c1')?.mediaOnly).toBe(false)
+		expect(restarted.list('g1')[0]?.[1].mediaOnly).toBe(false)
+		expect((await restarted.add('g1', 'c2')).mediaOnly).toBe(true)
+	})
+
 	it('persists changes across restarts', async () => {
 		await watchlist.add('g1', 'c1', { greeting: null, ignoreRoles: ['r1', 'r2'] })
 		await watchlist.add('g1', 'c2')

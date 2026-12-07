@@ -8,6 +8,7 @@ export const DEFAULT_CHANNEL_OPTIONS: ChannelOptions = {
 	autoArchiveDuration: 1440,
 	greeting: null,
 	ignoreRoles: [],
+	mediaOnly: false,
 }
 
 /**
@@ -29,12 +30,18 @@ export class Watchlist extends AbstractService {
 		this.defaults = normalize(bot.config.defaults ?? {}, DEFAULT_CHANNEL_OPTIONS)
 	}
 
+	// Options missing from the state (added in a later version) get the built-in defaults,
+	// not the config's: changing the config defaults must not change watched channels
 	public get(guildId: string, channelId: string): ChannelOptions | undefined {
-		return this.state.db.guilds?.[guildId]?.channels[channelId]
+		const stored = this.state.db.guilds?.[guildId]?.channels[channelId]
+		return stored && normalize(stored, DEFAULT_CHANNEL_OPTIONS)
 	}
 
 	public list(guildId: string): [channelId: string, options: ChannelOptions][] {
-		return Object.entries(this.state.db.guilds?.[guildId]?.channels ?? {})
+		return Object.entries(this.state.db.guilds?.[guildId]?.channels ?? {}).map(([channelId, stored]) => [
+			channelId,
+			normalize(stored, DEFAULT_CHANNEL_OPTIONS),
+		])
 	}
 
 	/** Watch a channel, or update the options of a watched one */
@@ -95,5 +102,6 @@ function normalize(options: Partial<ChannelOptions>, base: ChannelOptions): Chan
 		),
 		greeting: pick('greeting', value => value === null || (typeof value === 'string' && value.trim() !== '')),
 		ignoreRoles: [...pick('ignoreRoles', value => Array.isArray(value))],
+		mediaOnly: pick('mediaOnly', value => typeof value === 'boolean'),
 	}
 }

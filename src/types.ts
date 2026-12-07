@@ -8,6 +8,8 @@ export interface ChannelOptions {
 	autoArchiveDuration: ArchiveDuration
 	greeting: string | null
 	ignoreRoles: string[]
+	/** Only open threads under messages with an image or a video */
+	mediaOnly: boolean
 }
 
 /** Per-guild state, persisted by discord-mel in the state file */

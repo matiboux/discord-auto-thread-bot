@@ -25,6 +25,8 @@ function fakeMessage(overrides: Record<string, unknown> = {}) {
 		createdAt: new Date('2026-12-01T10:00:00Z'),
 		guild: { members: { me: { id: 'bot' } } },
 		channel: { name: 'help', permissionsFor: () => new Discord.PermissionsBitField(ALL_PERMISSIONS) },
+		attachments: new Discord.Collection(),
+		embeds: [],
 		startThread: vi.fn(async () => thread),
 		...overrides,
 	}
@@ -137,6 +139,34 @@ describe('MessageCreateListener', () => {
 		})
 		await expect(listener.onMessageCreate(message)).resolves.toBeUndefined()
 		expect(bot.logger.error).toHaveBeenCalled()
+	})
+
+	describe('in a media-only channel', () => {
+		beforeEach(async () => {
+			await bot.services.require(Watchlist).add('g1', 'c1', { mediaOnly: true })
+		})
+
+		const attachment = (contentType: string | null) => new Discord.Collection([['a1', { contentType }]])
+
+		it.each([
+			['an image', { attachments: attachment('image/png') }],
+			['a video', { attachments: attachment('video/mp4') }],
+			['a GIF embed', { embeds: [{ data: { type: 'gifv' } }] }],
+		])('creates a thread for a message with %s and no text', async (_, media) => {
+			const { message, startThread } = fakeMessage({ content: '', ...media })
+			await listener.onMessageCreate(message)
+			expect(startThread).toHaveBeenCalledWith({ name: 'Ada · 2026-12-01', autoArchiveDuration: 60 })
+		})
+
+		it.each([
+			['only text', {}],
+			['a file', { attachments: attachment('application/pdf') }],
+			['a link preview', { embeds: [{ data: { type: 'link' } }] }],
+		])('ignores a message with %s', async (_, media) => {
+			const { message, startThread } = fakeMessage(media)
+			await listener.onMessageCreate(message)
+			expect(startThread).not.toHaveBeenCalled()
+		})
 	})
 
 	it('warns once at startup when the Message Content intent is missing', () => {

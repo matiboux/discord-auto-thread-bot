@@ -19,7 +19,8 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 		// Message Content is privileged: discord-mel drops it at login if the application lacks it
 		if (!this.mel.client.options.intents.has(GatewayIntentBits.MessageContent)) {
 			this.mel.logger.warn(
-				'Message Content intent is not enabled: thread names will use the "{author} · {date}" fallback.',
+				'Message Content intent is not enabled: thread names will use the "{author} · {date}" fallback, ' +
+					'and media-only channels get no threads.',
 				'AutoThread',
 			)
 		}
@@ -31,6 +32,7 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 		const options = this.mel.services.require(Watchlist).get(message.guildId, message.channelId)
 		if (!options || message.hasThread) return
 		if (options.ignoreRoles.length > 0 && message.member?.roles.cache.hasAny(...options.ignoreRoles)) return
+		if (options.mediaOnly && !hasMedia(message)) return
 
 		const where = `guild ${message.guildId}, channel ${message.channelId}`
 		const me = message.guild.members.me
@@ -76,6 +78,17 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 			this.mel.logger.warn(`Failed to post the greeting in thread ${thread.id} (${where})`, 'AutoThread', toError(error))
 		})
 	}
+}
+
+/**
+ * Whether a message has an image or a video: an attachment, or an embed already resolved when it is posted.
+ * Like the text, attachments and embeds are only sent to bots with the Message Content intent.
+ */
+function hasMedia(message: Discord.Message): boolean {
+	return (
+		message.attachments.some(attachment => /^(image|video)\//.test(attachment.contentType ?? '')) ||
+		message.embeds.some(embed => embed.data.type === 'image' || embed.data.type === 'video' || embed.data.type === 'gifv')
+	)
 }
 
 function toError(error: unknown): Error {
