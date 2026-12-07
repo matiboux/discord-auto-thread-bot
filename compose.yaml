@@ -1,0 +1,23 @@
+# Production: docker compose -f compose.yaml up -d
+# Development: docker compose watch (compose.override.yaml is applied)
+
+name: auto-thread-bot
+
+services:
+
+  bot:
+    image: auto-thread-bot:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: app_prod
+    restart: unless-stopped
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?Set DISCORD_TOKEN in .env}
+      MEL_CONFIG: ${MEL_CONFIG:-}
+    volumes:
+      - state:/app/data
+      # To use your own config.json instead of config.default.json:
+      # - ./config.json:/app/config.json:ro
+
+volumes:
+  state:

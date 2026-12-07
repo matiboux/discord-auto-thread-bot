@@ -1,0 +1,30 @@
+{
+  "name": "auto-thread-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Discord bot that opens a thread under every new message in watched channels, built with discord-mel",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "dev": "pnpm run build && node --env-file-if-exists=.env dist/index.js",
+    "lint": "biome lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "packageManager": "pnpm@12.12.1",
+  "dependencies": {
+    "discord-mel": "^1.11.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

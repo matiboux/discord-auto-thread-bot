@@ -1,0 +1,17 @@
+{
+  "token": "${DISCORD_TOKEN}",
+  "stateFile": "data/state.json",
+  "stateBackups": 5,
+  "logLevel": "INFO",
+  "commandsScope": "global",
+  "global": {
+    "messageCommands": false
+  },
+  "defaults": {
+    "nameTemplate": "{author} · {content}",
+    "autoArchiveDuration": null,
+    "greeting": null
+  },
+  "bootstrapChannels": {},
+  "threadDelay": 2
+}

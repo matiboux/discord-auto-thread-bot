@@ -1,0 +1,25 @@
+# Development overrides, applied automatically by `docker compose watch`
+
+services:
+
+  bot:
+    image: auto-thread-bot-dev:${IMAGE_TAG:-latest}
+    build:
+      target: app_dev
+    restart: !reset null
+    develop:
+      watch:
+        # Dependencies
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+        - action: rebuild
+          path: ./Dockerfile
+        # Source code: synced, then compiled when the container restarts
+        - action: sync+restart
+          path: ./src/
+          target: /app/src/
+        - action: sync+restart
+          path: ./config.default.json
+          target: /app/config.default.json

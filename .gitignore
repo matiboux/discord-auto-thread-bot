@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+.pnpm-store/
+dist/
+
+# Local configuration & secrets
+config.json
+.env
+.env*.local
+
+# Persisted state
+data/
+
+# Logs
+*.log

@@ -1,0 +1,13 @@
+# Only what the image needs is copied, but keep the build context small
+.dev/
+.devcontainer/
+.git/
+.github/
+.pnpm-store/
+data/
+dist/
+node_modules/
+
+# Local configuration and secrets, mount config.json at runtime instead
+config.json
+.env*
