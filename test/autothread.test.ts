@@ -43,6 +43,20 @@ function fakeInteraction(subcommand: string, values: Record<string, unknown> = {
 	return { interaction: interaction as unknown as Discord.CommandInteraction, reply }
 }
 
+/** The choices suggested while typing the channel of /autothread remove in guild g1 */
+async function suggest(command: AutothreadCommand, typed: string) {
+	const respond = vi.fn(async () => {})
+	const interaction = {
+		inCachedGuild: () => true,
+		guildId: 'g1',
+		guild: { channels: { cache: channels } },
+		options: { getSubcommand: () => 'remove', getFocused: () => typed },
+		respond,
+	}
+	await command.onAutocompleteInteraction(interaction as unknown as Discord.AutocompleteInteraction)
+	return (respond.mock.calls[0] as unknown as [unknown[]])[0]
+}
+
 async function run(command: AutothreadCommand, subcommand: string, values: Record<string, unknown> = {}) {
 	const { interaction, reply } = fakeInteraction(subcommand, values)
 	await command.onCommandInteraction(interaction)
@@ -85,10 +99,38 @@ describe('AutothreadCommand', () => {
 		expect(bot.services.require(Watchlist).list('g1')).toEqual([])
 	})
 
-	it('removes a channel', async () => {
+	it('removes a watched channel picked from the suggestions', async () => {
 		await bot.services.require(Watchlist).add('g1', 'c1')
-		expect(await run(command, 'remove', { channel: channels.get('c1') })).toContain('No longer watching')
-		expect(await run(command, 'remove', { channel: channels.get('c1') })).toContain('is not watched')
+		expect(await run(command, 'remove', { channel: 'c1' })).toBe('No longer watching <#c1>.')
+		expect(bot.services.require(Watchlist).list('g1')).toEqual([])
+		expect(await run(command, 'remove', { channel: 'c1' })).toContain('is not a watched channel')
+	})
+
+	it.each(['<#c1>', '#channel-c1', 'CHANNEL-C1'])('removes a watched channel typed as %s', async value => {
+		await bot.services.require(Watchlist).add('g1', 'c1')
+		expect(await run(command, 'remove', { channel: value })).toBe('No longer watching <#c1>.')
+	})
+
+	it('does not remove unwatched channels', async () => {
+		await bot.services.require(Watchlist).add('g1', 'c1')
+		expect(await run(command, 'remove', { channel: 'c2' })).toContain('is not a watched channel')
+		expect(bot.services.require(Watchlist).list('g1')).toHaveLength(1)
+	})
+
+	it('suggests only the watched channels when removing', async () => {
+		await bot.services.require(Watchlist).add('g1', 'c1')
+		await bot.services.require(Watchlist).add('g1', 'gone')
+		expect(await suggest(command, '')).toEqual([
+			{ name: '#channel-c1', value: 'c1' },
+			{ name: 'Unknown channel (gone)', value: 'gone' },
+		])
+		expect(await suggest(command, '#CHANNEL-')).toEqual([{ name: '#channel-c1', value: 'c1' }])
+		expect(await suggest(command, 'nothing')).toEqual([])
+	})
+
+	it('suggests at most 25 channels', async () => {
+		for (let i = 0; i < 30; ++i) await bot.services.require(Watchlist).add('g1', `x${i}`)
+		expect(await suggest(command, '')).toHaveLength(25)
 	})
 
 	it('lists channels and flags missing permissions', async () => {

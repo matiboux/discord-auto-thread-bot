@@ -130,6 +130,8 @@ A command extends discord-mel's `AbstractCommand`:
   `/autothread` command also requires Manage Channels on Discord's side (`setDefaultMemberPermissions`).
 - `addSubcommandHandler()` routes each subcommand to a method. Each method returns its reply text, sent as a
   message only visible to the user.
+- `onAutocompleteInteraction()` answers Discord's suggestions while an autocomplete option is typed:
+  `/autothread remove` suggests the watched channels, read from the state at each keystroke.
 
 ### 5. State: [`src/services/watchlist.ts`](src/services/watchlist.ts)
 
@@ -175,7 +177,7 @@ All commands require the Manage Channels permission, and their replies are only 
 | Command | Effect |
 | --- | --- |
 | `/autothread add <channel> [template] [archive] [greeting]` | Watch a channel, or update its options. Use `-` as template or greeting to reset it. |
-| `/autothread remove <channel>` | Stop watching a channel |
+| `/autothread remove <channel>` | Stop watching a channel. Only watched channels are suggested, including deleted ones. |
 | `/autothread list` | Show watched channels and their options, flagging missing permissions |
 | `/autothread preview <channel> <text>` | Show the thread name a message with this text would get |
 
@@ -239,6 +241,6 @@ Run it against a test guild before a release:
 - [ ] Disable the Message Content intent in the portal and restart: the bot starts, logs a warning, and names
       threads `Author · YYYY-MM-DD`.
 - [ ] Delete a watched channel: it disappears from `/autothread list`.
-- [ ] `/autothread remove`, then post a message: no thread.
+- [ ] `/autothread remove`: only watched channels are suggested. Remove one, then post a message there: no thread.
 - [ ] Add the bot to another server: `/autothread` is available there without restarting, and not in DMs.
 - [ ] Stop the bot (`docker compose stop` or Ctrl+C): it exits at once, and the state is kept.
