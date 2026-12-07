@@ -6,6 +6,9 @@ import { Watchlist } from '../services/watchlist.js'
 
 const { GatewayIntentBits, RESTJSONErrorCodes } = Discord
 
+/** Seconds between a message and its thread, unless the config sets threadDelay */
+const DEFAULT_THREAD_DELAY = 3
+
 /** Opens a thread under every new message posted in a watched channel */
 export default class MessageCreateListener extends AbstractEventSubscriber {
 	public getSubscribedEvents(): SubscribedEventsType {
@@ -28,7 +31,28 @@ export default class MessageCreateListener extends AbstractEventSubscriber {
 
 	public async onMessageCreate(message: Discord.Message): Promise<void> {
 		if (!message.inGuild() || message.author.bot || message.webhookId || message.system) return
+		if (!this.mel.services.require(Watchlist).get(message.guildId, message.channelId)) return
 
+		// Wait a moment, so the thread does not pop up under the message as it is sent. The message is
+		// then fetched again: it may have been deleted or edited, got a thread, or got its link embeds.
+		const delay = this.mel.config.threadDelay ?? DEFAULT_THREAD_DELAY
+		if (delay > 0) {
+			await new Promise(resolve => setTimeout(resolve, delay * 1000))
+			try {
+				message = await message.fetch()
+			} catch (error) {
+				if (error instanceof Discord.DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) return
+				this.mel.logger.warn(`Failed to fetch message ${message.id} again`, 'AutoThread', toError(error))
+				return
+			}
+		}
+
+		await this.openThread(message)
+	}
+
+	private async openThread(message: Discord.Message): Promise<void> {
+		if (!message.inGuild()) return
+		// Read again after the delay: the channel may no longer be watched, or its options changed
 		const options = this.mel.services.require(Watchlist).get(message.guildId, message.channelId)
 		if (!options || message.hasThread) return
 		if (options.ignoreRoles.length > 0 && message.member?.roles.cache.hasAny(...options.ignoreRoles)) return

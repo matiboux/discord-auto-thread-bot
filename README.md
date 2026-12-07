@@ -80,7 +80,8 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
     "autoArchiveDuration": null,
     "greeting": null
   },
-  "bootstrapChannels": {}
+  "bootstrapChannels": {},
+  "threadDelay": 3
 }
 ```
 
@@ -95,6 +96,10 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
   - `defaults`: options of newly watched channels (see [Channel options](#channel-options)).
   - `bootstrapChannels`: guild ID → list of channel IDs, for example `{ "123": ["456", "789"] }`.
     They are watched on first start, so the bot works without running any command.
+  - `threadDelay`: seconds to wait after a message is posted before opening its thread, `0` to open it at once.
+    The short wait keeps the thread from popping up as the message is sent. The bot then fetches the message
+    again, so a message deleted in the meantime gets no thread, an edited one is named from its new text, and
+    image links count for media-only channels once Discord has added their preview.
 
 To customize it, copy `config.default.json` to `config.json` (ignored by git), or mount your own file in Docker
 (see [`compose.yaml`](compose.yaml)).
@@ -107,12 +112,14 @@ methods, and the bot calls them through its hooks. Errors they throw are logged 
 On `messageCreate`, the listener:
 
 1. Ignores messages outside guilds, from bots or webhooks, and system messages.
-2. Ignores channels that are not watched, and messages that already have a thread.
-3. Ignores members with one of the channel's ignored roles.
-4. Checks the bot's permissions in the channel, and logs the guild and channel IDs if one is missing.
-5. Creates the thread with discord.js's `message.startThread()`. **This is where discord-mel ends**: it has no
+2. Ignores channels that are not watched.
+3. Waits `threadDelay` seconds, then fetches the message again: it stops if the message was deleted.
+4. Ignores messages that already have a thread, from members with one of the channel's ignored roles, and without
+   an image or a video in media-only channels.
+5. Checks the bot's permissions in the channel, and logs the guild and channel IDs if one is missing.
+6. Creates the thread with discord.js's `message.startThread()`. **This is where discord-mel ends**: it has no
    thread abstraction, so the code uses discord.js directly from there, as commented in the file.
-6. Posts the greeting in the thread, if the channel has one.
+7. Posts the greeting in the thread, if the channel has one.
 
 [`src/listeners/cleanup.ts`](src/listeners/cleanup.ts) forgets a guild when the bot is removed from it
 (`guildDelete`), and a channel when it is deleted (`channelDelete`).
@@ -233,7 +240,7 @@ Guild commands registered by an older version of the bot stay in Discord next to
 
 Run it against a test guild before a release:
 
-- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author · message` opens within 2 seconds.
+- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author · message` opens about 3 seconds later.
 - [ ] Post a message with only an attachment: the thread is named `Author · YYYY-MM-DD`.
 - [ ] A message from another bot or a webhook gets no thread.
 - [ ] Open a thread on a message by hand before the bot: no error is logged.

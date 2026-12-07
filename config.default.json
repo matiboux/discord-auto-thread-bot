@@ -12,5 +12,6 @@
     "autoArchiveDuration": null,
     "greeting": null
   },
-  "bootstrapChannels": {}
+  "bootstrapChannels": {},
+  "threadDelay": 3
 }

@@ -1,5 +1,5 @@
 import { Discord, type Mel } from 'discord-mel'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MessageCreateListener from '../src/listeners/messageCreate.js'
 import { Watchlist } from '../src/services/watchlist.js'
@@ -28,6 +28,8 @@ function fakeMessage(overrides: Record<string, unknown> = {}) {
 		attachments: new Discord.Collection(),
 		embeds: [],
 		startThread: vi.fn(async () => thread),
+		// Fetching again returns the message as is, unless a test overrides it
+		fetch: vi.fn(async (): Promise<unknown> => message),
 		...overrides,
 	}
 	return { message: message as unknown as Discord.Message, startThread: message.startThread, thread }
@@ -38,7 +40,7 @@ describe('MessageCreateListener', () => {
 	let listener: MessageCreateListener
 
 	beforeEach(async () => {
-		bot = testBot()
+		bot = testBot({ threadDelay: 0 })
 		vi.spyOn(bot.logger, 'warn')
 		vi.spyOn(bot.logger, 'error')
 		listener = new MessageCreateListener(bot)
@@ -173,6 +175,78 @@ describe('MessageCreateListener', () => {
 			const { message, startThread } = fakeMessage(media)
 			await listener.onMessageCreate(message)
 			expect(startThread).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('with a thread delay', () => {
+		beforeEach(async () => {
+			vi.useFakeTimers()
+			bot = testBot({ threadDelay: 3 })
+			vi.spyOn(bot.logger, 'warn')
+			listener = new MessageCreateListener(bot)
+			await bot.services.require(Watchlist).add('g1', 'c1', { autoArchiveDuration: 60 })
+		})
+
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		/** Post the message, then let the delay pass */
+		async function post(message: Discord.Message) {
+			const handled = listener.onMessageCreate(message)
+			await vi.advanceTimersByTimeAsync(3000)
+			await handled
+		}
+
+		it('opens the thread after the delay', async () => {
+			const { message, startThread } = fakeMessage()
+			const handled = listener.onMessageCreate(message)
+			await vi.advanceTimersByTimeAsync(2999)
+			expect(startThread).not.toHaveBeenCalled()
+			await vi.advanceTimersByTimeAsync(1)
+			await handled
+			expect(startThread).toHaveBeenCalledOnce()
+		})
+
+		it('names the thread from the message as edited during the delay', async () => {
+			const { message, startThread } = fakeMessage()
+			const edited = { ...message, content: 'Fixed typo', startThread } as unknown as Discord.Message
+			await post({ ...message, fetch: async () => edited } as unknown as Discord.Message)
+			expect(startThread).toHaveBeenCalledWith({ name: 'Ada · Fixed typo', autoArchiveDuration: 60 })
+		})
+
+		it('does nothing for a message deleted during the delay', async () => {
+			const { message, startThread } = fakeMessage({
+				fetch: async () => {
+					throw apiError(RESTJSONErrorCodes.UnknownMessage)
+				},
+			})
+			await post(message)
+			expect(startThread).not.toHaveBeenCalled()
+			expect(bot.logger.warn).not.toHaveBeenCalled()
+		})
+
+		it('does nothing for a message that got a thread during the delay', async () => {
+			const { message, startThread } = fakeMessage()
+			await post({ ...message, fetch: async () => ({ ...message, hasThread: true }) } as unknown as Discord.Message)
+			expect(startThread).not.toHaveBeenCalled()
+		})
+
+		it('does nothing when the channel is removed during the delay', async () => {
+			const { message, startThread } = fakeMessage()
+			const handled = listener.onMessageCreate(message)
+			await bot.services.require(Watchlist).remove('g1', 'c1')
+			await vi.advanceTimersByTimeAsync(3000)
+			await handled
+			expect(startThread).not.toHaveBeenCalled()
+		})
+
+		it('does not wait for messages in channels that are not watched', async () => {
+			const { message } = fakeMessage({ channelId: 'other' })
+			const timers = vi.getTimerCount()
+			await listener.onMessageCreate(message)
+			expect(message.fetch).not.toHaveBeenCalled()
+			expect(vi.getTimerCount()).toBe(timers)
 		})
 	})
 

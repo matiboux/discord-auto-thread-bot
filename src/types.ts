@@ -26,6 +26,8 @@ declare module 'discord-mel' {
 		defaults?: Partial<ChannelOptions>
 		/** Guild ID → channel IDs, seeded into the state on first start */
 		bootstrapChannels?: Record<string, string[]>
+		/** Seconds to wait after a message is posted before opening its thread, 0 to open it at once */
+		threadDelay?: number
 	}
 
 	interface IBaseDB {
