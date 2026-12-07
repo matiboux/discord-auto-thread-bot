@@ -230,7 +230,7 @@ pnpm test
 With Docker, `docker compose watch` builds a development image and restarts the bot when `src/` changes
 ([`compose.override.yaml`](compose.override.yaml)). The state is kept in the `state` volume.
 
-The bot requires discord-mel 1.10.1 or later.
+The bot requires discord-mel 1.11.0 or later.
 
 Guild commands registered by an older version of the bot stay in Discord next to the global one, so
 `/autothread` shows twice in those guilds. Remove them with the Discord API:
