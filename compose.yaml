@@ -1,23 +1,35 @@
-# Production: docker compose -f compose.yaml up -d
-# Development: docker compose watch (compose.override.yaml is applied)
+# Production: docker compose up -d
+#   Pulls the image published by the Docker workflow (.github/workflows/docker.yml).
+#   On a server, only this file and a .env file are needed.
+# Development: docker compose watch (compose.override.yaml is applied when present)
+# Production image built from source: docker compose -f compose.yaml up -d --build
 
 name: auto-thread-bot
 
 services:
 
   bot:
-    image: auto-thread-bot:${IMAGE_TAG:-latest}
+    image: ${IMAGE:-ghcr.io/matiboux/discord-auto-thread-bot}:${IMAGE_TAG:-latest}
     build:
       context: .
       target: app_prod
     restart: unless-stopped
     environment:
       DISCORD_TOKEN: ${DISCORD_TOKEN:?Set DISCORD_TOKEN in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Path of a config file inside the container, instead of config.default.json
       MEL_CONFIG: ${MEL_CONFIG:-}
     volumes:
+      # State: watched channels and their options, with backups
       - state:/app/data
-      # To use your own config.json instead of config.default.json:
+      # To use your own config file, mount it here (config.json is used when present):
       # - ./config.json:/app/config.json:ro
+    # The bot logs to stdout: keep the logs of a long-running container bounded
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
 
 volumes:
   state:
