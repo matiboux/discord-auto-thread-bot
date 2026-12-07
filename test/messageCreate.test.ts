@@ -181,7 +181,7 @@ describe('MessageCreateListener', () => {
 	describe('with a thread delay', () => {
 		beforeEach(async () => {
 			vi.useFakeTimers()
-			bot = testBot({ threadDelay: 3 })
+			bot = testBot({ threadDelay: 2 })
 			vi.spyOn(bot.logger, 'warn')
 			listener = new MessageCreateListener(bot)
 			await bot.services.require(Watchlist).add('g1', 'c1', { autoArchiveDuration: 60 })
@@ -194,14 +194,14 @@ describe('MessageCreateListener', () => {
 		/** Post the message, then let the delay pass */
 		async function post(message: Discord.Message) {
 			const handled = listener.onMessageCreate(message)
-			await vi.advanceTimersByTimeAsync(3000)
+			await vi.advanceTimersByTimeAsync(2000)
 			await handled
 		}
 
 		it('opens the thread after the delay', async () => {
 			const { message, startThread } = fakeMessage()
 			const handled = listener.onMessageCreate(message)
-			await vi.advanceTimersByTimeAsync(2999)
+			await vi.advanceTimersByTimeAsync(1999)
 			expect(startThread).not.toHaveBeenCalled()
 			await vi.advanceTimersByTimeAsync(1)
 			await handled
@@ -236,7 +236,7 @@ describe('MessageCreateListener', () => {
 			const { message, startThread } = fakeMessage()
 			const handled = listener.onMessageCreate(message)
 			await bot.services.require(Watchlist).remove('g1', 'c1')
-			await vi.advanceTimersByTimeAsync(3000)
+			await vi.advanceTimersByTimeAsync(2000)
 			await handled
 			expect(startThread).not.toHaveBeenCalled()
 		})

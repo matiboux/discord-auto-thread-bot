@@ -81,7 +81,7 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
     "greeting": null
   },
   "bootstrapChannels": {},
-  "threadDelay": 3
+  "threadDelay": 2
 }
 ```
 
@@ -240,7 +240,7 @@ Guild commands registered by an older version of the bot stay in Discord next to
 
 Run it against a test guild before a release:
 
-- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author · message` opens about 3 seconds later.
+- [ ] `/autothread add` on a text channel, then post a message: a thread named `Author · message` opens about 2 seconds later.
 - [ ] Post a message with only an attachment: the thread is named `Author · YYYY-MM-DD`.
 - [ ] A message from another bot or a webhook gets no thread.
 - [ ] Open a thread on a message by hand before the bot: no error is logged.

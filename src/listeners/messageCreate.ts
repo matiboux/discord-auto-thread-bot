@@ -7,7 +7,7 @@ import { Watchlist } from '../services/watchlist.js'
 const { GatewayIntentBits, RESTJSONErrorCodes } = Discord
 
 /** Seconds between a message and its thread, unless the config sets threadDelay */
-const DEFAULT_THREAD_DELAY = 3
+const DEFAULT_THREAD_DELAY = 2
 
 /** Opens a thread under every new message posted in a watched channel */
 export default class MessageCreateListener extends AbstractEventSubscriber {
