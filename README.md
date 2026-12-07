@@ -47,6 +47,56 @@ You need a Discord account and a test server where you can add bots. Then either
    A thread opens under it.
 
 
+## Deployment
+
+The [Docker workflow](.github/workflows/docker.yml) publishes the production image to the GitHub Container
+Registry as `ghcr.io/matiboux/discord-auto-thread-bot`, for amd64 and arm64 servers. The image is public: servers
+pull it without logging in. The workflow runs after the checks pass:
+
+- Each push to `main` publishes the `latest` and `sha-<commit>` tags.
+- Each version tag (`v1.2.3`) publishes the `1.2.3` and `1.2` tags.
+- Pull requests build the image without publishing it.
+
+### Running it on a server
+
+1. **Copy [`compose.yaml`](compose.yaml)** to a folder on the server, without `compose.override.yaml` (it is for
+   development), and create a `.env` file next to it:
+
+   ```sh
+   DISCORD_TOKEN=your-bot-token
+   # Optional
+   LOG_LEVEL=INFO
+   IMAGE_TAG=latest
+   ```
+
+2. **Start the bot:**
+
+   ```sh
+   docker compose pull
+   docker compose up -d
+   docker compose logs -f
+   ```
+
+   The container restarts on failure and after a reboot (`restart: unless-stopped`), as long as Docker starts
+   with the server. Its logs are rotated at 3 files of 10 MB.
+
+To update the bot, run `docker compose pull` and `docker compose up -d` again. To pin a version instead of
+following `main`, set `IMAGE_TAG` to a version or `sha-<commit>` tag.
+
+### Configuration and state in the container
+
+- **Environment variables**: `DISCORD_TOKEN` and `LOG_LEVEL` cover the default configuration
+  (see [Environment variables](#environment-variables)).
+- **Config file**: to change other settings, copy [`config.default.json`](config.default.json) to `config.json`
+  next to `compose.yaml`, and uncomment its volume in `compose.yaml`: the bot uses `/app/config.json` when it
+  exists. Keep `"token": "${DISCORD_TOKEN}"` so the token stays in `.env`. A config file mounted elsewhere can be
+  selected with `MEL_CONFIG`, set to its path inside the container.
+- **State**: watched channels are saved in `/app/data` (the `state` volume), with the state of the last five starts
+  as backups. To keep it in a folder of the server instead, replace `state:/app/data` with `./data:/app/data`, and
+  make the folder writable by the container's user: `mkdir data && sudo chown 1000:1000 data`.
+- **Stopping**: `docker compose stop` sends `SIGTERM`. The bot saves the state and disconnects before exiting.
+
+
 ## Tour of the code
 
 Read the files in this order. Each step introduces one discord-mel concept.
@@ -72,7 +122,7 @@ and the listeners (`bot.loadEventSubscriber()`), and logs in with `bot.start()`.
   "token": "${DISCORD_TOKEN}",
   "stateFile": "data/state.json",
   "stateBackups": 5,
-  "logLevel": "INFO",
+  "logLevel": "${LOG_LEVEL:-INFO}",
   "commandsScope": "global",
   "global": { "messageCommands": false },
   "defaults": {
@@ -215,7 +265,9 @@ so media-only channels get no threads (`/autothread list` flags them).
 | Variable | Description |
 | --- | --- |
 | `DISCORD_TOKEN` | Bot token, required |
+| `LOG_LEVEL` | `DEBUG`, `INFO`, `WARN`, `ERROR` or `FATAL`, `INFO` by default |
 | `MEL_CONFIG` | Path of the config file, optional |
+| `IMAGE`, `IMAGE_TAG` | Image used by [`compose.yaml`](compose.yaml), `ghcr.io/matiboux/discord-auto-thread-bot:latest` by default |
 
 
 ## Development
